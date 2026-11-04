@@ -1,0 +1,64 @@
+---
+/**
+ * Single router for every page in both languages:
+ *   /            /hi            → home
+ *   /tools       /hi/tools      → all tools
+ *   /gst-tools   /hi/gst-tools  → category
+ *   /<tool>      /hi/<tool>     → tool page (only tools that are built)
+ */
+import HomePage from "../components/pages/HomePage.astro";
+import ToolListPage from "../components/pages/ToolListPage.astro";
+import FeedbackPage from "../components/pages/FeedbackPage.astro";
+import { TOOL_PAGES } from "../components/pages/tools/registry";
+import { CATEGORIES, TOOLS, type CategoryId } from "../data/tools";
+import { LOCALES, type Locale } from "../i18n/t";
+
+type RouteProps =
+  | { locale: Locale; page: "home" }
+  | { locale: Locale; page: "all" }
+  | { locale: Locale; page: "feedback" }
+  | { locale: Locale; page: "category"; categoryId: CategoryId }
+  | { locale: Locale; page: "tool"; toolId: string };
+
+export function getStaticPaths() {
+  for (const tool of TOOLS) {
+    if (tool.live !== tool.id in TOOL_PAGES) {
+      throw new Error(
+        `Tool "${tool.id}": live=${tool.live} but page registered=${tool.id in TOOL_PAGES}`,
+      );
+    }
+  }
+
+  const slug = (locale: Locale, path: string) => {
+    const parts = [locale === "hi" ? "hi" : "", path.replace(/^\//, "")].filter(Boolean);
+    return parts.length ? parts.join("/") : undefined;
+  };
+
+  return LOCALES.flatMap((locale) => [
+    { params: { slug: slug(locale, "/") }, props: { locale, page: "home" } as RouteProps },
+    { params: { slug: slug(locale, "/tools") }, props: { locale, page: "all" } as RouteProps },
+    {
+      params: { slug: slug(locale, "/feedback") },
+      props: { locale, page: "feedback" } as RouteProps,
+    },
+    ...CATEGORIES.map((c) => ({
+      params: { slug: slug(locale, c.path) },
+      props: { locale, page: "category", categoryId: c.id } as RouteProps,
+    })),
+    ...TOOLS.filter((t) => t.live).map((t) => ({
+      params: { slug: slug(locale, t.path) },
+      props: { locale, page: "tool", toolId: t.id } as RouteProps,
+    })),
+  ]);
+}
+
+const props = Astro.props as RouteProps;
+const toolPage = props.page === "tool" ? TOOL_PAGES[props.toolId]! : undefined;
+const ToolComponent = toolPage?.component;
+---
+
+{props.page === "home" && <HomePage locale={props.locale} />}
+{props.page === "all" && <ToolListPage locale={props.locale} />}
+{props.page === "feedback" && <FeedbackPage locale={props.locale} />}
+{props.page === "category" && <ToolListPage locale={props.locale} categoryId={props.categoryId} />}
+{ToolComponent && <ToolComponent locale={props.locale} {...toolPage!.props} />}

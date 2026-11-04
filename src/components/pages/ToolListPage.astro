@@ -1,0 +1,93 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Icon from "../static/Icon.astro";
+import ToolCard from "../static/ToolCard.astro";
+import { CATEGORIES, categoryById, toolsIn, type CategoryId } from "../../data/tools";
+import { createT, localePath, type Locale } from "../../i18n/t";
+
+interface Props {
+  locale: Locale;
+  /** Show one category, or all when omitted. */
+  categoryId?: CategoryId;
+}
+
+const { locale, categoryId } = Astro.props;
+const t = createT(locale);
+const category = categoryId ? categoryById(categoryId) : undefined;
+const sections = category ? [category] : CATEGORIES;
+const sortLiveFirst = (id: CategoryId) =>
+  toolsIn(id).sort((a, b) => Number(b.live) - Number(a.live));
+
+const title = category ? `${category.name[locale]} · ${t("site.name")}` : t("all.title");
+const description = category ? category.description[locale] : t("all.description");
+const path = category ? category.path : "/tools";
+---
+
+<BaseLayout locale={locale} title={title} description={description} path={path} backHref="/">
+  <div class="mx-auto max-w-7xl px-4 pt-6">
+    <nav aria-label="Breadcrumb" class="text-muted text-sm">
+      <ol class="flex items-center gap-1">
+        <li>
+          <a href={localePath(locale, "/")} class="hover:text-ink">
+            {t("tool.home")}
+          </a>
+        </li>
+        <li aria-hidden="true">
+          <Icon name="chevronRight" class="size-3.5" />
+        </li>
+        <li aria-current="page" class="text-ink">
+          {category ? category.name[locale] : t("all.h1")}
+        </li>
+      </ol>
+    </nav>
+
+    <h1 class="mt-4 text-2xl font-bold sm:text-3xl">
+      {category ? category.name[locale] : t("all.h1")}
+    </h1>
+    <p class="text-muted mt-2 max-w-2xl">
+      {category ? category.description[locale] : t("all.lead")}
+    </p>
+
+    <nav class="mt-6 flex gap-2 overflow-x-auto pb-1" aria-label={t("footer.categories")}>
+      <a
+        href={localePath(locale, "/tools")}
+        aria-current={!category ? "page" : undefined}
+        class="btn-secondary aria-[current=page]:bg-accent aria-[current=page]:text-on-accent shrink-0 aria-[current=page]:border-transparent"
+      >
+        {t("all.filterAll")}
+      </a>
+      {CATEGORIES.map((c) => (
+        <a
+          href={localePath(locale, c.path)}
+          aria-current={c.id === categoryId ? "page" : undefined}
+          class="btn-secondary aria-[current=page]:bg-accent aria-[current=page]:text-on-accent shrink-0 aria-[current=page]:border-transparent"
+        >
+          <Icon name={c.icon} class="size-4" />
+          {c.name[locale]}
+        </a>
+      ))}
+    </nav>
+  </div>
+
+  {sections.map((section) => {
+    const tools = sortLiveFirst(section.id);
+    return (
+      <section class="mx-auto mt-10 max-w-7xl px-4">
+        {!category && (
+          <h2 class="mb-4 flex items-center gap-2 text-lg font-semibold">
+            <Icon name={section.icon} class="text-accent-text size-5" />
+            {section.name[locale]}
+            <span class="chip">{tools.length}</span>
+          </h2>
+        )}
+        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {tools.map((tool) => (
+            <li>
+              <ToolCard tool={tool} locale={locale} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  })}
+</BaseLayout>

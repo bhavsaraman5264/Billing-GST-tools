@@ -1,0 +1,190 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Icon from "../static/Icon.astro";
+import ToolCard from "../static/ToolCard.astro";
+import { CATEGORIES, TOOLS, toolsIn } from "../../data/tools";
+import { createT, localePath, type Locale, type MessageKey } from "../../i18n/t";
+import type { IconName } from "../icons";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createT(locale);
+const popular = [...TOOLS]
+  .filter((x) => x.popular)
+  .sort((a, b) => Number(b.live) - Number(a.live))
+  .slice(0, 9);
+
+const quick: { key: MessageKey; path: string; icon: IconName }[] = [
+  { key: "home.quick1", path: "/gst-invoice-generator", icon: "invoice" },
+  { key: "home.quick2", path: "/gst-calculator", icon: "percent" },
+  { key: "home.quick3", path: "/reverse-gst-calculator", icon: "undo" },
+  { key: "home.quick4", path: "/gstin-validator", icon: "shieldCheck" },
+  { key: "home.quick5", path: "/quotation-generator", icon: "clipboard" },
+  { key: "home.quick6", path: "/amount-in-words", icon: "type" },
+];
+const livePaths = new Set(TOOLS.filter((x) => x.live).map((x) => x.path));
+
+const trust: { title: MessageKey; desc: MessageKey; icon: IconName }[] = [
+  { title: "home.trust1", desc: "home.trust1d", icon: "lock" },
+  { title: "home.trust2", desc: "home.trust2d", icon: "sparkles" },
+  { title: "home.trust3", desc: "home.trust3d", icon: "percent" },
+  { title: "home.trust4", desc: "home.trust4d", icon: "languages" },
+];
+---
+
+<BaseLayout locale={locale} title={t("home.title")} description={t("home.description")} path="/">
+  <section class="relative overflow-hidden">
+    <div
+      class="pointer-events-none absolute inset-x-0 -top-40 -z-10 h-[28rem] bg-[radial-gradient(60%_60%_at_50%_0%,var(--c-accent-soft),transparent)]"
+      aria-hidden="true"
+    ></div>
+    <div class="mx-auto max-w-7xl px-4 pt-12 pb-10 text-center sm:pt-20">
+      <p class="chip bg-surface border-line mx-auto border">
+        <Icon name="sparkles" class="text-accent-text size-3.5" />
+        GST 2.0 · 5% · 18% · 40%
+      </p>
+      <h1 class="mx-auto mt-5 max-w-3xl text-[2rem] leading-[1.15] font-bold tracking-tight sm:text-5xl">
+        {t("home.h1")}
+      </h1>
+      <p class="text-muted mx-auto mt-4 max-w-2xl text-base sm:text-lg">{t("home.lead")}</p>
+
+      <button
+        type="button"
+        data-open-search
+        class="card text-muted hover:border-line-strong mx-auto mt-8 flex h-14 w-full max-w-xl items-center gap-3 px-4 text-left transition"
+      >
+        <Icon name="search" class="size-5" />
+        <span class="flex-1">{t("home.searchCta")}</span>
+        <kbd class="border-line bg-surface-2 hidden rounded-md border px-2 py-0.5 text-xs sm:inline">
+          Ctrl K
+        </kbd>
+      </button>
+
+      <p class="text-muted mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-sm">
+        <span>
+          <strong class="text-ink">{TOOLS.length}</strong> {t("home.statsFree")}
+        </span>
+        <span aria-hidden="true">·</span>
+        <span>{t("home.statsNoLogin")}</span>
+        <span aria-hidden="true">·</span>
+        <span>{t("home.statsBrowser")}</span>
+      </p>
+    </div>
+
+    <div class="mx-auto max-w-5xl px-4">
+      <h2 class="sr-only">{t("home.quickTitle")}</h2>
+      <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {quick.map((q) => {
+          const live = livePaths.has(q.path);
+          return (
+            <li>
+              <a
+                href={live ? localePath(locale, q.path) : undefined}
+                aria-disabled={live ? undefined : "true"}
+                class:list={[
+                  "border-line bg-surface flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 text-sm font-medium transition",
+                  live ? "hover:border-accent/60 hover:text-accent-text" : "opacity-60",
+                ]}
+              >
+                <Icon name={q.icon} class="text-accent-text size-4 shrink-0" />
+                <span class="flex-1">{t(q.key)}</span>
+                {live ? (
+                  <Icon name="arrowRight" class="text-muted size-4" />
+                ) : (
+                  <span class="chip">{t("common.comingSoon")}</span>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </section>
+
+  <section class="mx-auto mt-16 max-w-7xl px-4">
+    <div class="mb-5 flex items-end justify-between gap-4">
+      <h2 class="text-xl font-bold sm:text-2xl">{t("home.popular")}</h2>
+      <a
+        href={localePath(locale, "/tools")}
+        class="text-accent-text inline-flex items-center gap-1 text-sm font-semibold hover:underline"
+      >
+        {t("home.viewAll")}
+        <Icon name="arrowRight" class="size-4" />
+      </a>
+    </div>
+    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {popular.map((tool) => (
+        <li>
+          <ToolCard tool={tool} locale={locale} />
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="mx-auto mt-16 max-w-7xl px-4">
+    <h2 class="mb-5 text-xl font-bold sm:text-2xl">{t("home.categories")}</h2>
+    <ul class="grid gap-4 md:grid-cols-2">
+      {CATEGORIES.map((cat) => {
+        const tools = toolsIn(cat.id);
+        return (
+          <li>
+            <a
+              href={localePath(locale, cat.path)}
+              class="card group hover:border-accent/60 flex h-full flex-col p-5 transition sm:p-6"
+            >
+              <span class="flex items-center gap-3">
+                <span class="bg-accent-soft text-accent-text flex size-12 items-center justify-center rounded-2xl">
+                  <Icon name={cat.icon} class="size-6" />
+                </span>
+                <span>
+                  <span class="block text-lg font-semibold">{cat.name[locale]}</span>
+                  <span class="text-muted text-sm">
+                    {tools.length} {t("common.toolsCount")}
+                  </span>
+                </span>
+                <Icon
+                  name="arrowRight"
+                  class="text-muted group-hover:text-accent-text ml-auto size-5 transition group-hover:translate-x-0.5"
+                />
+              </span>
+              <span class="text-muted mt-4 text-sm leading-relaxed">{cat.description[locale]}</span>
+              <span class="text-muted mt-3 text-xs leading-relaxed">
+                {tools
+                  .slice(0, 6)
+                  .map((x) => x.name[locale])
+                  .join(" · ")}
+              </span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </section>
+
+  <section class="mx-auto mt-16 max-w-7xl px-4">
+    <h2 class="mb-5 text-xl font-bold sm:text-2xl">{t("home.trustTitle")}</h2>
+    <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {trust.map((item) => (
+        <li class="card p-5">
+          <span class="bg-ok-soft text-ok flex size-10 items-center justify-center rounded-xl">
+            <Icon name={item.icon} class="size-5" />
+          </span>
+          <h3 class="mt-4 font-semibold">{t(item.title)}</h3>
+          <p class="text-muted mt-1.5 text-sm leading-relaxed">{t(item.desc)}</p>
+        </li>
+      ))}
+    </ul>
+    <p class="text-muted mt-6 text-center text-sm">
+      {t("home.moreSoon")}{" "}
+      <a
+        href={`${localePath(locale, "/feedback")}?type=tool`}
+        class="text-accent-text font-semibold hover:underline"
+      >
+        {t("home.suggest")} →
+      </a>
+    </p>
+  </section>
+</BaseLayout>

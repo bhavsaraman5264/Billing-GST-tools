@@ -1,0 +1,16 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import AmountInWords, { WORDS_KEYS } from "../../islands/AmountInWords";
+import { AMOUNT_IN_WORDS } from "../../../data/pages/gst-tools";
+import { pickMessages, type Locale } from "../../../i18n/t";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+---
+
+<ToolLayout locale={locale} toolId="amount-in-words" content={AMOUNT_IN_WORDS[locale]}>
+  <AmountInWords client:load messages={pickMessages(locale, WORDS_KEYS)} />
+</ToolLayout>

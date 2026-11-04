@@ -1,0 +1,257 @@
+// Uses every tool like a person would (phone size), checking results and that nothing errors.
+// Run against the dev server (http://localhost:4321) or BASE=http://localhost:4322 for preview.
+import { writeFileSync, mkdirSync } from "node:fs";
+import { chromium } from "@playwright/test";
+
+const base = process.env.BASE ?? "http://localhost:4321";
+const browser = await chromium.launch();
+const results = [];
+const check = (name, ok, info = "") =>
+  results.push(`${ok ? "PASS" : "FAIL"}  ${name}${info ? `  (${info})` : ""}`);
+
+async function withPage(width, fn) {
+  const ctx = await browser.newContext({ viewport: { width, height: 844 }, acceptDownloads: true });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await fn(page);
+  } catch (e) {
+    errors.push(`step failed: ${e.message.split("\n")[0]}`);
+  }
+  await ctx.close();
+  return errors;
+}
+const download = async (page, clickTarget) => {
+  const dl = page.waitForEvent("download", { timeout: 25_000 });
+  await clickTarget.click();
+  return (await dl).suggestedFilename();
+};
+const go = (page, path) => page.goto(base + path, { waitUntil: "networkidle" });
+
+// GST calculator: valid, invalid, custom rate, modes
+let errs = await withPage(390, async (p) => {
+  await go(p, "/gst-calculator");
+  await p.locator("#gst-amount").fill("2500");
+  await p.getByRole("radio", { name: "5%", exact: true }).check({ force: true });
+  check("GST calc 2500 @5% = ₹2,625", (await p.getByText("₹2,625.00").count()) > 0);
+  await p.locator("#gst-amount").fill("12a");
+  check("GST calc invalid amount shows error", await p.getByText("valid amount").isVisible());
+  await p.locator("#gst-amount").fill("1000");
+  await p.getByRole("radio", { name: "Other", exact: true }).check({ force: true });
+  await p.getByLabel("GST rate").fill("12");
+  check("GST calc custom 12%", (await p.getByText("₹1,120.00").count()) > 0);
+  await p.getByRole("radio", { name: /Including GST/ }).check({ force: true });
+  check("GST calc remove GST from 1000 @12% = ₹892.86", (await p.getByText("₹892.86").count()) > 0);
+});
+check("GST calc no JS errors", !errs.length, errs.join(" | "));
+
+// Reverse GST
+errs = await withPage(390, async (p) => {
+  await go(p, "/reverse-gst-calculator");
+  check(
+    "Reverse GST starts in 'including GST' mode",
+    await p.getByRole("radio", { name: /Including GST/ }).isChecked(),
+  );
+  check("Reverse GST ₹1,180 → ₹1,000", (await p.getByText("₹1,000.00").count()) > 0);
+});
+check("Reverse GST no JS errors", !errs.length, errs.join(" | "));
+
+// GSTIN validator single + bulk
+errs = await withPage(390, async (p) => {
+  await go(p, "/gstin-validator");
+  await p.locator("#gstin-input").fill("27aapfu0939f1zv");
+  check("GSTIN valid shows Maharashtra", await p.getByText("Maharashtra").first().isVisible());
+  await p.locator("#gstin-input").fill("27AAPFU0939F1ZA");
+  check("GSTIN wrong checksum explains fix", await p.getByText(/should be "V"/).isVisible());
+  await p.getByRole("radio", { name: "Many GSTINs" }).check({ force: true });
+  await p.locator("#gstin-bulk").fill("27AAPFU0939F1ZV\nBAD\n\n27AAPFU0939F1ZA");
+  check(
+    "GSTIN bulk counts 1 valid of 3",
+    (await p.getByText(/valid out of/).innerText())
+      .replace(/\s+/g, " ")
+      .includes("1 valid out of 3"),
+  );
+});
+check("GSTIN no JS errors", !errs.length, errs.join(" | "));
+
+// Amount in words
+errs = await withPage(390, async (p) => {
+  await go(p, "/amount-in-words");
+  await p.locator("#words-amount").fill("1,00,000");
+  check("Words 1,00,000 → One Lakh", await p.getByText("Rupees One Lakh Only").isVisible());
+  check("Words Hindi", await p.getByText("एक लाख रुपये मात्र").isVisible());
+  await p.locator("#words-amount").fill("12.345");
+  check("Words rejects 3 decimals", await p.getByText(/up to 2 decimals/).isVisible());
+});
+check("Words no JS errors", !errs.length, errs.join(" | "));
+
+// Every document: sample → PDF download, then blank → validation errors shown
+const docs = [
+  "/gst-invoice-generator",
+  "/bill-of-supply",
+  "/delivery-challan",
+  "/credit-note",
+  "/debit-note",
+  "/quotation-generator",
+  "/estimate-generator",
+  "/proforma-invoice",
+  "/cash-memo",
+  "/payment-receipt",
+  "/purchase-order",
+  "/work-order",
+  "/export-invoice",
+  "/freelancer-invoice",
+  "/transport-bilty",
+  "/ra-bill",
+];
+for (const path of docs) {
+  errs = await withPage(390, async (p) => {
+    p.on("dialog", (d) => d.accept());
+    await go(p, path);
+    await p.getByRole("button", { name: "Fill sample" }).click();
+    const name = await download(p, p.getByRole("button", { name: /^PDF$/ }));
+    check(`${path} sample downloads`, name.endsWith(".pdf"), name);
+    await p.getByRole("button", { name: "New blank" }).click();
+    await p.getByRole("button", { name: /^PDF$/ }).click();
+    check(
+      `${path} blank shows 'fix these first'`,
+      await p.getByText("Please fix these first").isVisible(),
+    );
+  });
+  check(`${path} no JS errors`, !errs.length, errs.join(" | "));
+}
+
+// Quotation → invoice conversion keeps items
+errs = await withPage(1366, async (p) => {
+  await go(p, "/quotation-generator");
+  await p.getByRole("button", { name: "Fill sample" }).click();
+  await p.getByRole("button", { name: /Make: GST Invoice/ }).click();
+  await p.waitForURL(/gst-invoice-generator/);
+  await p.waitForLoadState("networkidle");
+  check(
+    "Quotation → invoice carries items",
+    (await p.locator("[data-item-desc]").first().inputValue()).includes("Office chair"),
+  );
+});
+check("Convert no JS errors", !errs.length, errs.join(" | "));
+
+// Draft survives reload; profile saves
+errs = await withPage(1366, async (p) => {
+  await go(p, "/gst-invoice-generator");
+  await p.getByLabel("Business name").fill("Draft Test Traders");
+  await p.waitForTimeout(900);
+  await p.reload({ waitUntil: "networkidle" });
+  check(
+    "Invoice draft survives reload",
+    (await p.getByLabel("Business name").inputValue()) === "Draft Test Traders",
+  );
+});
+check("Draft no JS errors", !errs.length, errs.join(" | "));
+
+// Compliance tools: change inputs and read results
+errs = await withPage(390, async (p) => {
+  await go(p, "/gst-late-fee-calculator");
+  await p.getByLabel("Due date").fill("2026-05-20");
+  await p.getByLabel("Filing date").fill("2026-05-30");
+  check("Late fee 10 days = ₹500", (await p.getByText("₹500.00").count()) > 0);
+  await go(p, "/gst-interest-calculator");
+  check("Interest page shows a total", (await p.getByText("Tax + interest").count()) > 0);
+  await go(p, "/e-invoice-applicability");
+  await p.getByLabel(/Highest turnover/).fill("4");
+  check("E-invoice ₹4 cr → not applicable", await p.getByText("does not apply").isVisible());
+  await go(p, "/eway-bill-validity");
+  await p.getByLabel("Distance (km)").fill("201");
+  check("E-way 201 km = 2 days", (await p.getByText("2 days").count()) > 0);
+  await go(p, "/gst-due-date-calendar");
+  const ics = await download(p, p.getByRole("button", { name: /Add to calendar/ }));
+  check("Due dates .ics downloads", ics.endsWith(".ics"), ics);
+  await go(p, "/hsn-code-finder");
+  await p.getByLabel(/Search product/).fill("cement");
+  check("HSN finds cement 2523", (await p.getByText("2523").count()) > 0);
+  await go(p, "/gst-rate-comparison");
+  await p.getByRole("radio", { name: "Went up" }).check({ force: true });
+  check("Rate comparison 'went up' shows coal", (await p.getByText("Coal").count()) > 0);
+  await go(p, "/gst-time-limit-checker");
+  check(
+    "Time limit page renders a verdict",
+    (await p.getByText(/Time-barred|still file/).count()) > 0,
+  );
+  await go(p, "/irp-30-day-checker");
+  check("IRP page renders last date", (await p.getByText("Last date to report").count()) > 0);
+});
+check("Compliance tools no JS errors", !errs.length, errs.join(" | "));
+
+// Reconcilers with real files
+mkdirSync(".tmp-e2e", { recursive: true });
+writeFileSync(
+  ".tmp-e2e/books.csv",
+  "GSTIN,Invoice No,Date,Taxable Value,Total Tax\n27AAPFU0939F1ZV,INV-1,01-10-2026,1000,180\n27AAPFU0939F1ZV,INV-2,02-10-2026,500,90\n",
+);
+writeFileSync(
+  ".tmp-e2e/2b.csv",
+  "GSTIN of supplier,Invoice number,Invoice date,Taxable value,Total tax\n27AAPFU0939F1ZV,1,01-10-2026,1000,180\n",
+);
+errs = await withPage(1366, async (p) => {
+  await go(p, "/gstr2b-matcher");
+  const inputs = p.locator("input[type=file]");
+  await inputs.nth(0).setInputFiles(".tmp-e2e/books.csv");
+  await inputs.nth(1).setInputFiles(".tmp-e2e/2b.csv");
+  await p.getByText("Missing in 2B").first().waitFor();
+  const report = await download(p, p.getByRole("button", { name: /Download report/ }));
+  check("2B matcher finds 1 missing invoice and exports CSV", report.endsWith(".csv"));
+  await go(p, "/gstr1-vs-gstr3b");
+  await p.getByText(/Paste from Excel/).click();
+  await p
+    .getByLabel(/Paste from Excel/)
+    .fill("100000\t18000\t100000\t18000\n100000\t18000\t90000\t16200");
+  await p.getByRole("button", { name: "Fill table" }).click();
+  check(
+    "GSTR-1 vs 3B flags the short month",
+    (await p.getByText(/Tax paid less than declared/).count()) > 0,
+  );
+});
+check("Reconcilers no JS errors", !errs.length, errs.join(" | "));
+
+// Payroll
+errs = await withPage(390, async (p) => {
+  await go(p, "/rent-receipt");
+  check(
+    "Rent receipt downloads",
+    (await download(p, p.getByRole("button", { name: /Download receipts/ }))).endsWith(".pdf"),
+  );
+  await go(p, "/salary-slip");
+  await p.getByRole("button", { name: "Auto PF/ESI" }).click();
+  check(
+    "Salary slip downloads",
+    (await download(p, p.getByRole("button", { name: /Download salary slip/ }))).endsWith(".pdf"),
+  );
+});
+check("Payroll no JS errors", !errs.length, errs.join(" | "));
+
+// Site chrome: theme persists, language switch keeps the page, search keyboard
+errs = await withPage(1366, async (p) => {
+  await go(p, "/gst-calculator");
+  await p.locator("#theme-toggle").click();
+  const t1 = await p.evaluate(() => document.documentElement.dataset.theme);
+  await p.reload({ waitUntil: "networkidle" });
+  check(
+    "Theme choice is remembered",
+    (await p.evaluate(() => document.documentElement.dataset.theme)) === t1,
+  );
+  await p.getByRole("link", { name: "हिंदी" }).click();
+  await p.waitForURL(/\/hi\/gst-calculator/);
+  check("Language switch keeps the same tool", true);
+  await p.keyboard.press("Control+k");
+  await p.keyboard.type("salary");
+  await p.keyboard.press("Enter");
+  await p.waitForURL(/salary-slip/);
+  check("Search: type + Enter opens the tool", true);
+});
+check("Site chrome no JS errors", !errs.length, errs.join(" | "));
+
+await browser.close();
+const fails = results.filter((r) => r.startsWith("FAIL"));
+console.log(results.join("\n"));
+console.log(`\n${results.length - fails.length}/${results.length} passed`);
+process.exitCode = fails.length ? 1 : 0;

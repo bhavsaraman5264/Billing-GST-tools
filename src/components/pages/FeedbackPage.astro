@@ -1,0 +1,51 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FeedbackForm, { type FeedbackTool } from "../islands/FeedbackForm";
+import { FEEDBACK } from "../../config/site";
+import { TOOLS } from "../../data/tools";
+import { createT, getMessages, localePath, type Locale } from "../../i18n/t";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createT(locale);
+const ui = Object.fromEntries(
+  Object.entries(getMessages(locale))
+    .filter(([k]) => k.startsWith("feedback."))
+    .map(([k, v]) => [k.slice("feedback.".length), v]),
+);
+// Every live tool, so new tools appear here automatically as they are launched.
+const tools: FeedbackTool[] = TOOLS.filter((x) => x.live)
+  .map((x) => ({
+    id: x.id,
+    name: x.name[locale],
+    en: x.name.en,
+    href: localePath(locale, x.path),
+    haystack: [x.name.en, x.name.hi, x.description.en, x.keywords].join(" ").toLowerCase(),
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name, locale === "hi" ? "hi" : "en"));
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${t("feedback.title")} · ${t("site.name")}`}
+  description={t("feedback.description")}
+  path="/feedback"
+  backHref="/"
+>
+  <div class="mx-auto max-w-xl px-4 pt-8">
+    <h1 class="text-2xl font-bold">{t("feedback.h1")}</h1>
+    <p class="text-muted mt-1 mb-5">{t("feedback.lead")}</p>
+    <FeedbackForm
+      client:load
+      locale={locale}
+      ui={ui}
+      tools={tools}
+      endpoint={FEEDBACK.endpoint}
+      accessKey={FEEDBACK.accessKey}
+      siteName={t("site.name")}
+    />
+  </div>
+</BaseLayout>

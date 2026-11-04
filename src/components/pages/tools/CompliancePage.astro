@@ -1,0 +1,48 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import {
+  DueDates,
+  Einvoice,
+  Eway,
+  Interest,
+  Irp,
+  LateFee,
+  TimeBar,
+} from "../../islands/GstRuleTools";
+import HsnFinder from "../../islands/HsnFinder";
+import Gstr1vs3b from "../../islands/Gstr1vs3b";
+import PurchaseMatcher from "../../islands/PurchaseMatcher";
+import { RentReceiptTool, SalarySlipTool } from "../../islands/PayrollTools";
+import { COMPLIANCE_PAGES } from "../../../data/pages/compliance";
+import type { Locale } from "../../../i18n/t";
+
+interface Props {
+  locale: Locale;
+  toolId: string;
+}
+
+const { locale, toolId } = Astro.props;
+const { page, ui } = COMPLIANCE_PAGES[toolId]![locale];
+const p = { ui, locale };
+---
+
+<ToolLayout
+  locale={locale}
+  toolId={toolId}
+  content={page}
+  wide={["gstr2b-match", "gstr1-3b", "salary-slip", "rent-receipt"].includes(toolId)}
+>
+  {toolId === "late-fee" && <LateFee client:load {...p} />}
+  {toolId === "gst-interest" && <Interest client:load {...p} />}
+  {toolId === "einvoice-check" && <Einvoice client:load {...p} />}
+  {toolId === "irp-30-day" && <Irp client:load {...p} />}
+  {toolId === "time-bar" && <TimeBar client:load {...p} />}
+  {toolId === "eway-validity" && <Eway client:load {...p} />}
+  {toolId === "due-dates" && <DueDates client:load {...p} />}
+  {toolId === "hsn-finder" && <HsnFinder client:load {...p} />}
+  {toolId === "rate-comparison" && <HsnFinder client:load {...p} compare />}
+  {toolId === "gstr1-3b" && <Gstr1vs3b client:load {...p} />}
+  {toolId === "gstr2b-match" && <PurchaseMatcher client:load {...p} />}
+  {toolId === "rent-receipt" && <RentReceiptTool client:load {...p} />}
+  {toolId === "salary-slip" && <SalarySlipTool client:load {...p} />}
+</ToolLayout>

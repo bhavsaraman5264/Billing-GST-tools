@@ -1,0 +1,24 @@
+# Error codes
+
+Generated from `src/lib/errors.ts`, so edit that file and re-run `npx vite-node scripts/gen-errors-doc.ts`.
+
+Users see the friendly message plus the code, e.g. *"Our message service is busy right now. (FB-04)"*.
+Open any page with `?debug=1` to see detailed `[bt:…]` logs in the browser console.
+
+| Code | Side | What the user sees | Why it happens | What to check |
+|---|---|---|---|---|
+| **FB-01** | site | Messages can't be sent right now. Please try again later. | PUBLIC_WEB3FORMS_KEY is empty in this build, so the form has nowhere to send. | Local: put the key in .env (not .env.example) and restart `astro dev`. Live: add it in Vercel → Settings → Environment Variables, then redeploy. |
+| **FB-02** | network | No internet connection. Check your network and try again. | fetch() to api.web3forms.com threw (offline, DNS, ad-blocker or firewall blocking the request). | Usually the user's network. If many users report it, check whether an ad-blocker list started blocking web3forms.com. |
+| **FB-03** | provider | Our message service didn't accept this message. Please try again later. | Web3Forms answered 4xx or success:false: invalid/disabled access key, domain not allowed for this key, or the message flagged as spam. | Check the key in Web3Forms dashboard (is the form active? allowed domains include this site?). Console shows the provider's message. |
+| **FB-04** | provider | Our message service is busy right now. Please try again in a few minutes. | Web3Forms answered 429 (rate limit / monthly quota of 250 used up) or 5xx (their outage). | Check status.web3forms.com and the monthly usage in the dashboard. If the quota is regularly hit, upgrade the plan or move to Cloudflare Worker + Resend. |
+| **FB-05** | input | Please wait a few seconds before sending again. | Client-side cooldown (30 s) between messages, to stop double-sends and spam. | Expected behaviour. Change COOLDOWN_MS in FeedbackForm.tsx if needed. |
+| **PDF-01** | network | Couldn't load what's needed to make the PDF. Check your internet and try again. | Fonts (/fonts/*.ttf) or the lazy PDF engine chunk failed to download (first use while offline or a flaky network). | Make sure public/fonts/*.ttf are deployed and served with 200. After one successful use the service worker caches them for offline use. |
+| **PDF-02** | site | Something went wrong while making the PDF. Please try again. If it keeps happening, report it. | renderDocumentPdf() threw: usually unusual input (a character missing from the fonts, a corrupt logo) or a bug in src/lib/pdf/render.ts. | Open the page with ?debug=1, reproduce, and read the [bt:pdf] / [bt:doc] errors. Bug reports include them under technical_details. |
+| **PDF-03** | device | Sharing isn't available on this device. The PDF was downloaded instead. | navigator.share with files is not supported (most desktops, some browsers), so we fell back to download + WhatsApp link. | Expected on desktop. Nothing to fix. |
+| **IMG-01** | input | Please choose a PNG or JPG image. | The file type is not image/png, image/jpeg or image/webp (e.g. PDF, HEIC from iPhone). | Expected. To support HEIC, convert it in the browser before fileToDataUrl(). |
+| **IMG-02** | input | This image is too large. Please use one under 2 MB. | File is over MAX_INPUT_BYTES (2 MB) in islands/document/image.ts. | Expected. Raise the limit only if phones commonly produce bigger logos. |
+| **IMG-03** | input | Couldn't open this image. Please try another file. | The browser could not decode the image (corrupt file) or canvas is unavailable. | Ask for the file if it is reported often; check the [bt:doc] error in technical details. |
+| **STO-01** | device | Couldn't save on this device (storage is full or blocked). Your work is still on screen; download it before closing. | localStorage.setItem threw: private mode, storage disabled, or quota full (often large logos in drafts). | Logos are already resized to ≤480 px; if reports continue, store images in IndexedDB instead of localStorage. |
+| **CSV-01** | input | This file is too large. Please use a CSV under 15 MB. | File over MAX_BYTES in PurchaseMatcher.tsx (protects phones from freezing). | Expected. Users can split the file by month. |
+| **CSV-02** | input | We couldn't find invoice rows in this file. Check that the right columns are selected. | After column mapping, no row had a 15-character GSTIN and an invoice number (wrong sheet, wrong columns, or Excel saved with a title block). | Improve GUESS patterns in src/lib/reconcile.ts if a common export format is missed. |
+| **SRC-01** | network | Search couldn't load. Check your internet and try again. | /search/<locale>.json failed to download (offline on first visit, or not deployed). | Confirm dist/search/en.json and hi.json exist after build. |

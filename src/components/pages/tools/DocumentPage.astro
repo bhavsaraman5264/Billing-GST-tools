@@ -1,0 +1,40 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import DocumentTool from "../../islands/document/DocumentTool";
+import { DOCUMENT_PAGES } from "../../../data/pages/documents";
+import { DOC_CONFIG } from "../../../lib/documents/config";
+import type { DocType } from "../../../lib/documents/types";
+import { DOC_TOOL_IDS, toolById } from "../../../data/tools";
+import { getMessages, localePath, type Locale } from "../../../i18n/t";
+import type { DocUiMessages } from "../../islands/document/messages";
+
+interface Props {
+  locale: Locale;
+  docType: DocType;
+}
+
+const { locale, docType } = Astro.props;
+const all = getMessages(locale);
+const messages = Object.fromEntries(
+  Object.entries(all).filter(([k]) => k.startsWith("docui.")),
+) as DocUiMessages;
+const convertTargets = (DOC_CONFIG[docType].convertTo ?? []).map((type) => {
+  const tool = toolById(DOC_TOOL_IDS[type]);
+  return { type, label: tool.name[locale], href: localePath(locale, tool.path) };
+});
+---
+
+<ToolLayout
+  locale={locale}
+  toolId={DOC_TOOL_IDS[docType]}
+  content={DOCUMENT_PAGES[docType][locale]}
+  wide
+>
+  <DocumentTool
+    client:load
+    type={docType}
+    locale={locale}
+    messages={messages}
+    convertTargets={convertTargets}
+  />
+</ToolLayout>

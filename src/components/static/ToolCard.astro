@@ -1,0 +1,53 @@
+---
+import Icon from "./Icon.astro";
+import type { Tool } from "../../data/tools";
+import { createT, localePath, type Locale } from "../../i18n/t";
+
+interface Props {
+  tool: Tool;
+  locale: Locale;
+  /** Smaller layout for "related tools". */
+  compact?: boolean;
+}
+
+const { tool, locale, compact = false } = Astro.props;
+const t = createT(locale);
+const Tag = tool.live ? "a" : "div";
+---
+
+<Tag
+  href={tool.live ? localePath(locale, tool.path) : undefined}
+  aria-disabled={tool.live ? undefined : "true"}
+  data-live={tool.live ? "true" : "false"}
+  class:list={[
+    "card group flex h-full gap-3 p-4 transition",
+    tool.live
+      ? "hover:border-accent/60 hover:-translate-y-0.5 hover:shadow-(--shadow-pop)"
+      : "opacity-65",
+  ]}
+>
+  <span
+    class:list={[
+      "flex shrink-0 items-center justify-center rounded-xl",
+      compact ? "size-10" : "size-11",
+      tool.live ? "bg-accent-soft text-accent-text" : "bg-surface-2 text-muted",
+    ]}
+  >
+    <Icon name={tool.icon} class="size-5" />
+  </span>
+  <span class="min-w-0 flex-1">
+    <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+      <span class="font-semibold leading-snug">{tool.name[locale]}</span>
+      {!tool.live && <span class="chip">{t("common.comingSoon")}</span>}
+    </span>
+    {!compact && (
+      <span class="text-muted mt-1 block text-sm leading-relaxed">{tool.description[locale]}</span>
+    )}
+  </span>
+  {tool.live && (
+    <Icon
+      name="arrowRight"
+      class="text-muted group-hover:text-accent-text mt-0.5 size-4 shrink-0 transition group-hover:translate-x-0.5"
+    />
+  )}
+</Tag>

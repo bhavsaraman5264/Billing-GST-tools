@@ -1,0 +1,39 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import GstinValidator, { GSTIN_KEYS } from "../../islands/GstinValidator";
+import { GSTIN_VALIDATOR } from "../../../data/pages/gst-tools";
+import { STATES } from "../../../lib/gst/states";
+import { pickMessages, type Locale } from "../../../i18n/t";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const heading = locale === "hi" ? "GST स्टेट कोड सूची" : "GST state code list";
+const colCode = locale === "hi" ? "कोड" : "Code";
+const colState = locale === "hi" ? "राज्य / केंद्र शासित प्रदेश" : "State / Union territory";
+---
+
+<ToolLayout locale={locale} toolId="gstin-validator" content={GSTIN_VALIDATOR[locale]}>
+  <GstinValidator client:load locale={locale} messages={pickMessages(locale, GSTIN_KEYS)} />
+
+  <section slot="after" class="mx-auto mt-6 max-w-6xl px-4" id="state-codes">
+    <h2 class="mb-4 text-lg font-semibold">{heading}</h2>
+    <div class="card overflow-hidden">
+      <ul class="divide-line grid divide-y sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-3">
+        {STATES.map((s) => (
+          <li class="border-line flex items-center gap-3 px-4 py-2.5 sm:border-b">
+            <span class="bg-accent-soft text-accent-soft-ink w-10 shrink-0 rounded-md py-0.5 text-center font-mono text-sm font-semibold">
+              {s.code}
+            </span>
+            <span class="text-sm">{s[locale]}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <p class="text-muted mt-2 text-xs">
+      {colCode} · {colState}
+    </p>
+  </section>
+</ToolLayout>

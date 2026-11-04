@@ -1,0 +1,24 @@
+---
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import GstCalculator, { GST_CALC_KEYS } from "../../islands/GstCalculator";
+import { GST_CALCULATOR, REVERSE_GST } from "../../../data/pages/gst-tools";
+import { pickMessages, type Locale } from "../../../i18n/t";
+
+interface Props {
+  locale: Locale;
+  /** true = reverse GST calculator (amount already includes GST). */
+  reverse?: boolean;
+}
+
+const { locale, reverse = false } = Astro.props;
+const content = (reverse ? REVERSE_GST : GST_CALCULATOR)[locale];
+---
+
+<ToolLayout locale={locale} toolId={reverse ? "reverse-gst" : "gst-calculator"} content={content}>
+  <GstCalculator
+    client:load
+    locale={locale}
+    messages={pickMessages(locale, GST_CALC_KEYS)}
+    initialMode={reverse ? "inclusive" : "exclusive"}
+  />
+</ToolLayout>

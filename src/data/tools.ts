@@ -1,0 +1,579 @@
+import type { IconName } from "../components/icons";
+import type { DocType } from "../lib/documents/types";
+import type { Locale } from "../lib/words";
+
+/**
+ * Tool catalog: the single source for navigation, home, category pages, search and related tools.
+ * Tool names/descriptions are content, so they live here in both languages (not in i18n/*.json).
+ */
+
+export type CategoryId = "documents" | "gst";
+export type Priority = "L" | "P2" | "P3";
+
+type Text = Record<Locale, string>;
+
+export interface Category {
+  id: CategoryId;
+  path: string;
+  icon: IconName;
+  name: Text;
+  short: Text;
+  description: Text;
+}
+
+export interface Tool {
+  id: string;
+  /** URL path without the locale prefix. */
+  path: string;
+  category: CategoryId;
+  icon: IconName;
+  priority: Priority;
+  /** Built and usable now. */
+  live: boolean;
+  popular?: boolean;
+  name: Text;
+  description: Text;
+  /** Extra search terms (English, Hinglish and Hindi). */
+  keywords: string;
+}
+
+export const CATEGORIES: readonly Category[] = [
+  {
+    id: "documents",
+    path: "/billing-documents",
+    icon: "invoice",
+    name: { en: "Bills & invoices", hi: "बिल और इनवॉइस" },
+    short: { en: "Bills", hi: "बिल" },
+    description: {
+      en: "GST invoices, quotations, challans, notes and receipts. A4, A5 or thermal print, with UPI QR and Hindi.",
+      hi: "GST इनवॉइस, कोटेशन, चालान, नोट और रसीद। A4, A5 या थर्मल प्रिंट, UPI QR और हिंदी के साथ।",
+    },
+  },
+  {
+    id: "gst",
+    path: "/gst-tools",
+    icon: "percent",
+    name: { en: "GST tools", hi: "GST टूल्स" },
+    short: { en: "GST", hi: "GST" },
+    description: {
+      en: "GST 2.0 calculators, GSTIN checks, HSN rates, due dates and compliance checkers.",
+      hi: "GST 2.0 कैलकुलेटर, GSTIN जाँच, HSN दरें, ड्यू डेट और कंप्लायंस चेकर।",
+    },
+  },
+];
+
+export const TOOLS: readonly Tool[] = [
+  // ---------- A. Bills & invoices ----------
+  {
+    id: "invoice",
+    path: "/gst-invoice-generator",
+    category: "documents",
+    icon: "invoice",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "GST Invoice Generator", hi: "GST इनवॉइस जनरेटर" },
+    description: {
+      en: "Tax invoice with automatic CGST/SGST or IGST, HSN codes and a UPI QR.",
+      hi: "अपने आप CGST/SGST या IGST, HSN कोड और UPI QR के साथ टैक्स इनवॉइस।",
+    },
+    keywords: "tax invoice bill gst bill format kar bijak बिल इनवॉइस",
+  },
+  {
+    id: "bill-of-supply",
+    path: "/bill-of-supply",
+    category: "documents",
+    icon: "receipt",
+    priority: "L",
+    live: true,
+    name: { en: "Bill of Supply / Non-GST Bill", hi: "बिल ऑफ़ सप्लाई / बिना GST बिल" },
+    description: {
+      en: "For composition dealers, exempt goods and unregistered sellers. No tax shown.",
+      hi: "कंपोज़िशन डीलर, छूट वाले सामान और बिना रजिस्ट्रेशन वाले विक्रेताओं के लिए।",
+    },
+    keywords: "composition non gst bill exempt bina gst",
+  },
+  {
+    id: "challan",
+    path: "/delivery-challan",
+    category: "documents",
+    icon: "truck",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "Delivery Challan", hi: "डिलीवरी चालान" },
+    description: {
+      en: "Send goods without a sale: job work, approval, branch transfer. Vehicle number included.",
+      hi: "बिना बिक्री माल भेजें: जॉब वर्क, अप्रूवल, ब्रांच ट्रांसफ़र। गाड़ी नंबर के साथ।",
+    },
+    keywords: "challan dc job work dispatch chalan चालान",
+  },
+  {
+    id: "credit-note",
+    path: "/credit-note",
+    category: "documents",
+    icon: "fileMinus",
+    priority: "L",
+    live: true,
+    name: { en: "Credit Note", hi: "क्रेडिट नोट" },
+    description: {
+      en: "Reduce an earlier invoice for returns, discounts or a lower price.",
+      hi: "माल वापसी, छूट या कम दाम पर पुराने इनवॉइस की राशि घटाएँ।",
+    },
+    keywords: "credit note sales return cn",
+  },
+  {
+    id: "debit-note",
+    path: "/debit-note",
+    category: "documents",
+    icon: "filePlus",
+    priority: "L",
+    live: true,
+    name: { en: "Debit Note", hi: "डेबिट नोट" },
+    description: {
+      en: "Increase an earlier invoice when the price or quantity goes up.",
+      hi: "दाम या मात्रा बढ़ने पर पुराने इनवॉइस की राशि बढ़ाएँ।",
+    },
+    keywords: "debit note dn purchase return",
+  },
+  {
+    id: "quotation",
+    path: "/quotation-generator",
+    category: "documents",
+    icon: "clipboard",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "Quotation Generator", hi: "कोटेशन जनरेटर" },
+    description: {
+      en: "Send a price quote with validity date, then turn it into an invoice in one click.",
+      hi: "वैधता तारीख के साथ भाव भेजें, फिर एक क्लिक में इनवॉइस बनाएँ।",
+    },
+    keywords: "quotation quote format price bhav कोटेशन",
+  },
+  {
+    id: "estimate",
+    path: "/estimate-generator",
+    category: "documents",
+    icon: "calculator",
+    priority: "L",
+    live: true,
+    name: { en: "Estimate Generator", hi: "एस्टीमेट जनरेटर" },
+    description: {
+      en: "Rough cost estimate for a job or project, with or without GST.",
+      hi: "किसी काम या प्रोजेक्ट का अनुमानित खर्च, GST के साथ या बिना।",
+    },
+    keywords: "estimate kharcha anuman cost",
+  },
+  {
+    id: "proforma",
+    path: "/proforma-invoice",
+    category: "documents",
+    icon: "fileCheck",
+    priority: "L",
+    live: true,
+    name: { en: "Proforma Invoice", hi: "प्रोफ़ॉर्मा इनवॉइस" },
+    description: {
+      en: "Advance bill for payment or bank and import paperwork before the real invoice.",
+      hi: "असली इनवॉइस से पहले एडवांस पेमेंट या बैंक/इम्पोर्ट कागज़ के लिए बिल।",
+    },
+    keywords: "proforma pi advance",
+  },
+  {
+    id: "cash-memo",
+    path: "/cash-memo",
+    category: "documents",
+    icon: "wallet",
+    priority: "L",
+    live: true,
+    name: { en: "Cash Memo", hi: "कैश मेमो" },
+    description: {
+      en: "Quick retail bill for cash sales. Prints well on thermal printers.",
+      hi: "नकद बिक्री के लिए तुरंत बनने वाला बिल। थर्मल प्रिंटर पर बढ़िया।",
+    },
+    keywords: "cash memo retail bill shop dukan कैश मेमो",
+  },
+  {
+    id: "receipt",
+    path: "/payment-receipt",
+    category: "documents",
+    icon: "banknote",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "Payment Receipt", hi: "पेमेंट रसीद" },
+    description: {
+      en: "Proof of money received by cash, UPI, bank or cheque, against an invoice.",
+      hi: "नकद, UPI, बैंक या चेक से मिले भुगतान का सबूत।",
+    },
+    keywords: "receipt rasid payment received रसीद",
+  },
+  {
+    id: "purchase-order",
+    path: "/purchase-order",
+    category: "documents",
+    icon: "cart",
+    priority: "P2",
+    live: true,
+    name: { en: "Purchase Order", hi: "पर्चेज़ ऑर्डर" },
+    description: {
+      en: "Order goods from a supplier with agreed rates.",
+      hi: "तय दाम पर सप्लायर से माल मँगाएँ।",
+    },
+    keywords: "po purchase order",
+  },
+  {
+    id: "work-order",
+    path: "/work-order",
+    category: "documents",
+    icon: "wrench",
+    priority: "P2",
+    live: true,
+    name: { en: "Work Order", hi: "वर्क ऑर्डर" },
+    description: {
+      en: "Give a job to a contractor with scope and rates.",
+      hi: "काम और दाम के साथ ठेकेदार को काम दें।",
+    },
+    keywords: "work order contractor",
+  },
+  {
+    id: "export-invoice",
+    path: "/export-invoice",
+    category: "documents",
+    icon: "globe",
+    priority: "P2",
+    live: true,
+    name: { en: "Export Invoice (LUT)", hi: "एक्सपोर्ट इनवॉइस (LUT)" },
+    description: {
+      en: "Invoice in USD/EUR with INR value, under LUT without IGST.",
+      hi: "USD/EUR और INR मूल्य के साथ, LUT के तहत बिना IGST।",
+    },
+    keywords: "export lut usd foreign",
+  },
+  {
+    id: "freelancer-invoice",
+    path: "/freelancer-invoice",
+    category: "documents",
+    icon: "user",
+    priority: "P2",
+    live: true,
+    name: { en: "Freelancer Invoice", hi: "फ़्रीलांसर इनवॉइस" },
+    description: {
+      en: "Professional fee invoice with a TDS 194J note.",
+      hi: "TDS 194J नोट के साथ प्रोफ़ेशनल फ़ीस इनवॉइस।",
+    },
+    keywords: "freelancer consultant tds 194j",
+  },
+  {
+    id: "rent-receipt",
+    path: "/rent-receipt",
+    category: "documents",
+    icon: "home",
+    priority: "P2",
+    live: true,
+    name: { en: "Rent Receipt (HRA)", hi: "किराया रसीद (HRA)" },
+    description: {
+      en: "Monthly rent receipts for HRA claims.",
+      hi: "HRA क्लेम के लिए मासिक किराया रसीद।",
+    },
+    keywords: "rent receipt hra kiraya",
+  },
+  {
+    id: "salary-slip",
+    path: "/salary-slip",
+    category: "documents",
+    icon: "idCard",
+    priority: "P2",
+    live: true,
+    name: { en: "Salary Slip", hi: "सैलरी स्लिप" },
+    description: {
+      en: "Payslip as per the new labour codes.",
+      hi: "नए लेबर कोड के हिसाब से सैलरी स्लिप।",
+    },
+    keywords: "salary slip payslip vetan",
+  },
+  {
+    id: "bilty",
+    path: "/transport-bilty",
+    category: "documents",
+    icon: "package",
+    priority: "P3",
+    live: true,
+    name: { en: "Transport LR / Bilty", hi: "ट्रांसपोर्ट LR / बिल्टी" },
+    description: { en: "Lorry receipt for goods transport.", hi: "माल ढुलाई के लिए लॉरी रसीद।" },
+    keywords: "lr bilty lorry receipt transport",
+  },
+  {
+    id: "ra-bill",
+    path: "/ra-bill",
+    category: "documents",
+    icon: "ruler",
+    priority: "P3",
+    live: true,
+    name: { en: "Contractor RA Bill", hi: "ठेकेदार RA बिल" },
+    description: {
+      en: "Running account bill for work done so far.",
+      hi: "अब तक हुए काम का रनिंग अकाउंट बिल।",
+    },
+    keywords: "ra bill running account contractor",
+  },
+
+  // ---------- B. GST tools ----------
+  {
+    id: "gst-calculator",
+    path: "/gst-calculator",
+    category: "gst",
+    icon: "percent",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "GST Calculator", hi: "GST कैलकुलेटर" },
+    description: {
+      en: "Add or remove GST at GST 2.0 rates, with CGST, SGST and IGST breakup.",
+      hi: "GST 2.0 दरों पर GST जोड़ें या घटाएँ, CGST, SGST और IGST के साथ।",
+    },
+    keywords: "gst calculator 18% 5% 40% jodna",
+  },
+  {
+    id: "reverse-gst",
+    path: "/reverse-gst-calculator",
+    category: "gst",
+    icon: "undo",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "Reverse GST Calculator", hi: "रिवर्स GST कैलकुलेटर" },
+    description: {
+      en: "Find the price before GST from an MRP or GST-inclusive amount.",
+      hi: "MRP या GST सहित राशि से GST से पहले का दाम निकालें।",
+    },
+    keywords: "reverse gst inclusive mrp remove gst nikalna",
+  },
+  {
+    id: "gstin-validator",
+    path: "/gstin-validator",
+    category: "gst",
+    icon: "shieldCheck",
+    priority: "L",
+    live: true,
+    popular: true,
+    name: { en: "GSTIN Validator & State Code", hi: "GSTIN वैलिडेटर और स्टेट कोड" },
+    description: {
+      en: "Check a GSTIN's format and checksum, and decode its state and PAN.",
+      hi: "GSTIN का फ़ॉर्मेट और चेकसम जाँचें, और उसका राज्य व PAN देखें।",
+    },
+    keywords: "gstin check verify gst number state code pan",
+  },
+  {
+    id: "amount-in-words",
+    path: "/amount-in-words",
+    category: "gst",
+    icon: "type",
+    priority: "L",
+    live: true,
+    name: { en: "Amount in Words", hi: "राशि शब्दों में" },
+    description: {
+      en: "Write any amount in words in lakh and crore, in English or Hindi.",
+      hi: "कोई भी राशि लाख-करोड़ में, अंग्रेज़ी या हिंदी शब्दों में लिखें।",
+    },
+    keywords: "number to words rupees in words cheque shabdon",
+  },
+  {
+    id: "hsn-finder",
+    path: "/hsn-code-finder",
+    category: "gst",
+    icon: "hash",
+    priority: "P2",
+    live: true,
+    name: { en: "HSN/SAC Rate Finder", hi: "HSN/SAC दर खोजें" },
+    description: {
+      en: "Find the GST 2.0 rate for any HSN or SAC code.",
+      hi: "किसी भी HSN या SAC कोड की GST 2.0 दर खोजें।",
+    },
+    keywords: "hsn sac code rate finder",
+  },
+  {
+    id: "rate-comparison",
+    path: "/gst-rate-comparison",
+    category: "gst",
+    icon: "compare",
+    priority: "P2",
+    live: true,
+    name: { en: "Old vs New GST Rates", hi: "पुरानी बनाम नई GST दरें" },
+    description: {
+      en: "See how an item's rate changed under GST 2.0.",
+      hi: "GST 2.0 में किसी चीज़ की दर कैसे बदली।",
+    },
+    keywords: "old new gst rate change 2.0",
+  },
+  {
+    id: "due-dates",
+    path: "/gst-due-date-calendar",
+    category: "gst",
+    icon: "calendar",
+    priority: "P2",
+    live: true,
+    name: { en: "GST Due-Date Calendar", hi: "GST ड्यू डेट कैलेंडर" },
+    description: {
+      en: "Return due dates you can add to your phone calendar.",
+      hi: "रिटर्न की तारीखें, फ़ोन कैलेंडर में जोड़ें।",
+    },
+    keywords: "due date gstr1 gstr3b calendar",
+  },
+  {
+    id: "late-fee",
+    path: "/gst-late-fee-calculator",
+    category: "gst",
+    icon: "clock",
+    priority: "P2",
+    live: true,
+    name: { en: "GST Late Fee Calculator", hi: "GST लेट फ़ीस कैलकुलेटर" },
+    description: {
+      en: "Late fee for delayed GSTR-1 and GSTR-3B.",
+      hi: "देर से भरे GSTR-1 और GSTR-3B की लेट फ़ीस।",
+    },
+    keywords: "late fee penalty",
+  },
+  {
+    id: "gst-interest",
+    path: "/gst-interest-calculator",
+    category: "gst",
+    icon: "trendingUp",
+    priority: "P2",
+    live: true,
+    name: { en: "GST Interest Calculator", hi: "GST ब्याज कैलकुलेटर" },
+    description: {
+      en: "Interest on late GST payment, day by day.",
+      hi: "देर से GST भुगतान पर दिन के हिसाब से ब्याज।",
+    },
+    keywords: "interest 18% late payment",
+  },
+  {
+    id: "einvoice-check",
+    path: "/e-invoice-applicability",
+    category: "gst",
+    icon: "zap",
+    priority: "P2",
+    live: true,
+    name: { en: "E-invoice Applicability", hi: "ई-इनवॉइस लागू है या नहीं" },
+    description: {
+      en: "Check if e-invoicing applies to your turnover.",
+      hi: "जाँचें कि आपके टर्नओवर पर ई-इनवॉइस लागू है या नहीं।",
+    },
+    keywords: "e invoice applicability turnover irn",
+  },
+  {
+    id: "irp-30-day",
+    path: "/irp-30-day-checker",
+    category: "gst",
+    icon: "timer",
+    priority: "P2",
+    live: true,
+    name: { en: "IRP 30-day Reporting Checker", hi: "IRP 30-दिन रिपोर्टिंग चेकर" },
+    description: {
+      en: "Is your invoice still within the IRP reporting window?",
+      hi: "क्या आपका इनवॉइस अभी IRP रिपोर्टिंग समय में है?",
+    },
+    keywords: "irp 30 day reporting",
+  },
+  {
+    id: "time-bar",
+    path: "/gst-time-limit-checker",
+    category: "gst",
+    icon: "hourglass",
+    priority: "P2",
+    live: true,
+    name: { en: "GST Return 3-year Time Limit", hi: "GST रिटर्न 3-साल समय सीमा" },
+    description: {
+      en: "Check if a return period is past the 3-year limit.",
+      hi: "जाँचें कि रिटर्न 3 साल की सीमा पार कर चुका है या नहीं।",
+    },
+    keywords: "time bar 3 year return",
+  },
+  {
+    id: "eway-validity",
+    path: "/eway-bill-validity",
+    category: "gst",
+    icon: "route",
+    priority: "P3",
+    live: true,
+    name: { en: "E-way Bill Validity", hi: "ई-वे बिल वैधता" },
+    description: {
+      en: "Validity days from distance and vehicle type.",
+      hi: "दूरी और गाड़ी के हिसाब से वैधता के दिन।",
+    },
+    keywords: "eway bill validity distance",
+  },
+  {
+    id: "gstr1-3b",
+    path: "/gstr1-vs-gstr3b",
+    category: "gst",
+    icon: "layers",
+    priority: "P3",
+    live: true,
+    name: { en: "GSTR-1 vs GSTR-3B Reconciler", hi: "GSTR-1 बनाम GSTR-3B मिलान" },
+    description: {
+      en: "Spot gaps between outward supplies and tax paid.",
+      hi: "बिक्री और भरे गए टैक्स में अंतर पकड़ें।",
+    },
+    keywords: "reconcile gstr1 gstr3b mismatch",
+  },
+  {
+    id: "gstr2b-match",
+    path: "/gstr2b-matcher",
+    category: "gst",
+    icon: "link",
+    priority: "P3",
+    live: true,
+    name: { en: "GSTR-2B vs Purchase Matcher", hi: "GSTR-2B बनाम खरीद मिलान" },
+    description: {
+      en: "Match your purchase register with GSTR-2B for ITC.",
+      hi: "ITC के लिए खरीद रजिस्टर को GSTR-2B से मिलाएँ।",
+    },
+    keywords: "gstr2b itc purchase match",
+  },
+];
+
+export function toolById(id: string): Tool {
+  const tool = TOOLS.find((t) => t.id === id);
+  if (!tool) throw new Error(`Unknown tool id: ${id}`);
+  return tool;
+}
+
+export function toolsIn(category: CategoryId): Tool[] {
+  return TOOLS.filter((t) => t.category === category);
+}
+
+export function categoryById(id: CategoryId): Category {
+  return CATEGORIES.find((c) => c.id === id)!;
+}
+
+/** Related tools: live tools in the same category first, then other live tools. */
+export function relatedTools(id: string, limit = 3): Tool[] {
+  const self = toolById(id);
+  const others = TOOLS.filter((t) => t.id !== id && t.live);
+  return [
+    ...others.filter((t) => t.category === self.category),
+    ...others.filter((t) => t.category !== self.category),
+  ].slice(0, limit);
+}
+
+/** Which catalog tool hosts each document type. */
+export const DOC_TOOL_IDS: Record<DocType, string> = {
+  invoice: "invoice",
+  bill_of_supply: "bill-of-supply",
+  challan: "challan",
+  credit_note: "credit-note",
+  debit_note: "debit-note",
+  quotation: "quotation",
+  estimate: "estimate",
+  proforma: "proforma",
+  cash_memo: "cash-memo",
+  receipt: "receipt",
+  purchase_order: "purchase-order",
+  work_order: "work-order",
+  export_invoice: "export-invoice",
+  freelancer_invoice: "freelancer-invoice",
+  bilty: "bilty",
+  ra_bill: "ra-bill",
+};
