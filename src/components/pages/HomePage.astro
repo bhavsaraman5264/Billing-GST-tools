@@ -126,7 +126,7 @@ const trust: { title: MessageKey; desc: MessageKey; icon: IconName }[] = [
 
   <section class="mx-auto mt-16 max-w-7xl px-4">
     <h2 class="mb-5 text-xl font-bold sm:text-2xl">{t("home.categories")}</h2>
-    <ul class="grid gap-4 md:grid-cols-2">
+    <ul class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {CATEGORIES.map((cat) => {
         const tools = toolsIn(cat.id);
         return (

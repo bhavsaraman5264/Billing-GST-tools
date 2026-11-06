@@ -29,10 +29,7 @@ import {
 import { fileToDataUrl } from "./document/image";
 import { downloadBlob, loadFonts } from "./document/pdf-actions";
 import { Icon } from "./Icon";
-import { logger } from "../../lib/log";
-import { toAppError, userMessage } from "../../lib/errors";
-
-const log = logger("payroll");
+import { DownloadButton } from "./DownloadButton";
 
 type L = Record<string, string>;
 interface Props {
@@ -59,52 +56,6 @@ function useStored<T>(key: string, initial: T) {
     }
   });
   return s;
-}
-
-function DownloadButton({
-  label,
-  busyLabel,
-  onClick,
-  locale,
-}: {
-  label: string;
-  busyLabel: string;
-  onClick: () => Promise<void>;
-  locale: Locale;
-}) {
-  const busy = useSignal(false);
-  const failure = useSignal("");
-  return (
-    <div class="space-y-2">
-      <button
-        type="button"
-        class="btn-primary w-full sm:w-auto"
-        disabled={busy.value}
-        onPointerEnter={() => void loadFonts()}
-        onClick={async () => {
-          busy.value = true;
-          failure.value = "";
-          try {
-            await onClick();
-          } catch (e) {
-            const err = toAppError(e, "PDF-02");
-            log.error("pdf failed", err.code, err.detail ?? e);
-            failure.value = userMessage(err.code, locale);
-          } finally {
-            busy.value = false;
-          }
-        }}
-      >
-        <Icon name="download" class="size-4" />
-        {busy.value ? busyLabel : label}
-      </button>
-      {failure.value && (
-        <p role="alert" class="text-bad text-sm">
-          {failure.value}
-        </p>
-      )}
-    </div>
-  );
 }
 
 // ---------------------------------------------------------------------------

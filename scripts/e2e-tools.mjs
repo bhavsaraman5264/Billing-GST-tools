@@ -229,6 +229,54 @@ errs = await withPage(390, async (p) => {
 });
 check("Payroll no JS errors", !errs.length, errs.join(" | "));
 
+// HR letters: company and employee typed once carry over to the next letter
+errs = await withPage(390, async (p) => {
+  await go(p, "/offer-letter");
+  const button = p.getByRole("button", { name: /Download offer letter/ });
+  check("Offer letter blocks download until filled", await button.isDisabled());
+  await p.getByLabel("Company name").fill("Acme Pvt Ltd");
+  await p.getByLabel("Employee name").fill("Asha Rao");
+  await p.getByLabel("Designation", { exact: true }).fill("Accountant");
+  await p.getByLabel("Date of joining").fill("2026-12-01");
+  await p.getByLabel("Signatory name").fill("R. Sharma");
+  check("Offer letter preview updates", (await p.getByText(/position of Accountant/).count()) > 0);
+  check("Offer letter downloads", (await download(p, button)).endsWith(".pdf"));
+  await go(p, "/appointment-letter");
+  check(
+    "HR details carry over",
+    (await p.getByLabel("Company name").inputValue()) === "Acme Pvt Ltd",
+  );
+  check(
+    "Appointment letter downloads",
+    (await download(p, p.getByRole("button", { name: /Download appointment letter/ }))).endsWith(
+      ".pdf",
+    ),
+  );
+  await go(p, "/experience-letter");
+  await p.getByLabel("Last working day").fill("2026-12-31");
+  check(
+    "Experience letter downloads",
+    (await download(p, p.getByRole("button", { name: /Download experience letter/ }))).endsWith(
+      ".pdf",
+    ),
+  );
+  await go(p, "/relieving-letter");
+  check(
+    "Relieving letter downloads",
+    (await download(p, p.getByRole("button", { name: /Download relieving letter/ }))).endsWith(
+      ".pdf",
+    ),
+  );
+  await go(p, "/salary-certificate");
+  check(
+    "Salary certificate downloads",
+    (await download(p, p.getByRole("button", { name: /Download salary certificate/ }))).endsWith(
+      ".pdf",
+    ),
+  );
+});
+check("HR letters no JS errors", !errs.length, errs.join(" | "));
+
 // Site chrome: theme persists, language switch keeps the page, search keyboard
 errs = await withPage(1366, async (p) => {
   await go(p, "/gst-calculator");

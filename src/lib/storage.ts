@@ -13,6 +13,7 @@ import {
   type UpiDetails,
 } from "./documents/types";
 
+import type { HrLetterInput } from "./hr-letters";
 import { logger } from "./log";
 
 const PREFIX = "bt:v1:";
@@ -152,6 +153,51 @@ export function loadCounter(type: DocType, fy: string): number {
 
 export function saveCounter(type: DocType, fy: string, value: number): boolean {
   return write(`counter:${type}:${fy}`, value);
+}
+
+const PayLineSchema = v.object({
+  id: v.string(),
+  label: Str,
+  amount: v.pipe(v.number(), v.safeInteger()),
+  wage: v.optional(v.boolean()),
+});
+
+const Count = v.optional(v.pipe(v.number(), v.minValue(0)), 0);
+
+const HrLetterSchema = v.object({
+  company: v.object({ name: Str, address: Str }),
+  signatory: v.object({ name: Str, title: Str }),
+  refNo: Str,
+  letterDate: Str,
+  employee: v.object({ name: Str, code: Str, address: Str, designation: Str, department: Str }),
+  location: Str,
+  joiningDate: Str,
+  lastWorkingDay: Str,
+  resignationDate: Str,
+  offerValidUntil: Str,
+  probationMonths: Count,
+  noticeDays: Count,
+  workingHours: Str,
+  earnings: v.array(PayLineSchema),
+  deductions: v.array(PayLineSchema),
+  goodConduct: v.optional(v.boolean(), true),
+  duesCleared: v.optional(v.boolean(), true),
+  purpose: Str,
+  extra: Str,
+  logo: v.optional(v.string()),
+  signature: v.optional(v.string()),
+});
+
+/** One HR draft shared by all letters, with its images. */
+export type HrLetterDraft = HrLetterInput & { logo?: string; signature?: string };
+
+export function loadHrLetter(): HrLetterDraft | null {
+  const parsed = v.safeParse(HrLetterSchema, read("hr-letter"));
+  return parsed.success ? parsed.output : null;
+}
+
+export function saveHrLetter(draft: HrLetterDraft): boolean {
+  return write("hr-letter", draft);
 }
 
 export interface Prefs {

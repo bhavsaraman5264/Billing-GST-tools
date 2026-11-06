@@ -13,16 +13,17 @@ Node 26 (`.nvmrc`).
 
 ## Commands
 
-| Command            | What it does                                                                                        |
-| ------------------ | --------------------------------------------------------------------------------------------------- |
-| `npm run dev`      | Dev server                                                                                          |
-| `npm test`         | Unit tests (Vitest)                                                                                 |
-| `npm run check`    | Type check (`astro check`)                                                                          |
-| `npm run build`    | Type check + static build to `dist/`                                                                |
-| `npm run format`   | Prettier                                                                                            |
-| `npm run ci`       | format check + tests + build (run before a PR)                                                      |
-| `npm run test:e2e` | Uses every tool in a real browser (needs `npm run dev` running)                                     |
-| `npm run audit`    | All pages × 3 widths: JS errors, overflow, broken links, labels (needs `astro preview --port 4322`) |
+| Command                         | What it does                                                                                        |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `npm run dev`                   | Dev server                                                                                          |
+| `npm test`                      | Unit tests (Vitest)                                                                                 |
+| `npm run check`                 | Type check (`astro check`)                                                                          |
+| `npm run build`                 | Type check + static build to `dist/`                                                                |
+| `npm run format`                | Prettier                                                                                            |
+| `npm run ci`                    | format check + tests + build (run before a PR)                                                      |
+| `npm run test:e2e`              | Uses every tool in a real browser (needs `npm run dev` running)                                     |
+| `node scripts/e2e-feedback.mjs` | Feedback form flow with Web3Forms mocked (dev server started with `PUBLIC_WEB3FORMS_KEY=test-key`)  |
+| `npm run audit`                 | All pages × 3 widths: JS errors, overflow, broken links, labels (needs `astro preview --port 4322`) |
 
 ## Architecture (dependencies point downward only)
 

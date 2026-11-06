@@ -976,4 +976,5 @@ COMPLIANCE_PAGES["rate-comparison"]!.en.ui = { ...COMPLIANCE_PAGES["hsn-finder"]
 COMPLIANCE_PAGES["rate-comparison"]!.hi.ui = { ...COMPLIANCE_PAGES["hsn-finder"]!.hi.ui };
 
 import { PAYROLL_PAGES } from "./payroll";
-Object.assign(COMPLIANCE_PAGES, PAYROLL_PAGES);
+import { HR_LETTER_PAGES } from "./hr-letters";
+Object.assign(COMPLIANCE_PAGES, PAYROLL_PAGES, HR_LETTER_PAGES);

@@ -3,6 +3,7 @@ import CompliancePage from "./CompliancePage.astro";
 import DocumentPage from "./DocumentPage.astro";
 import { DOC_TOOL_IDS } from "../../../data/tools";
 import { DOC_TYPES } from "../../../lib/documents/types";
+import { HR_LETTER_TOOL_IDS } from "../../../lib/hr-letters";
 import GstCalculatorPage from "./GstCalculatorPage.astro";
 import GstinValidatorPage from "./GstinValidatorPage.astro";
 
@@ -42,6 +43,7 @@ export const TOOL_PAGES: Record<
       "gstr2b-match",
       "rent-receipt",
       "salary-slip",
+      ...Object.values(HR_LETTER_TOOL_IDS),
     ].map((toolId) => [toolId, { component: CompliancePage, props: { toolId } }]),
   ),
 };

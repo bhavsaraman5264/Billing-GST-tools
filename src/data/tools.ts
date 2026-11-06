@@ -7,7 +7,7 @@ import type { Locale } from "../lib/words";
  * Tool names/descriptions are content, so they live here in both languages (not in i18n/*.json).
  */
 
-export type CategoryId = "documents" | "gst";
+export type CategoryId = "documents" | "gst" | "hr";
 export type Priority = "L" | "P2" | "P3";
 
 type Text = Record<Locale, string>;
@@ -58,6 +58,17 @@ export const CATEGORIES: readonly Category[] = [
     description: {
       en: "GST 2.0 calculators, GSTIN checks, HSN rates, due dates and compliance checkers.",
       hi: "GST 2.0 कैलकुलेटर, GSTIN जाँच, HSN दरें, ड्यू डेट और कंप्लायंस चेकर।",
+    },
+  },
+  {
+    id: "hr",
+    path: "/hr-payroll",
+    icon: "idCard",
+    name: { en: "HR & Payroll", hi: "HR और पेरोल" },
+    short: { en: "HR", hi: "HR" },
+    description: {
+      en: "Salary slips, offer and appointment letters, experience and relieving letters, and salary certificates. PDF in English or Hindi.",
+      hi: "सैलरी स्लिप, ऑफ़र और नियुक्ति पत्र, अनुभव और कार्यमुक्ति पत्र और वेतन प्रमाण पत्र। हिंदी या अंग्रेज़ी में PDF।",
     },
   },
 ];
@@ -277,20 +288,6 @@ export const TOOLS: readonly Tool[] = [
       hi: "HRA क्लेम के लिए मासिक किराया रसीद।",
     },
     keywords: "rent receipt hra kiraya",
-  },
-  {
-    id: "salary-slip",
-    path: "/salary-slip",
-    category: "documents",
-    icon: "idCard",
-    priority: "P2",
-    live: true,
-    name: { en: "Salary Slip", hi: "सैलरी स्लिप" },
-    description: {
-      en: "Payslip as per the new labour codes.",
-      hi: "नए लेबर कोड के हिसाब से सैलरी स्लिप।",
-    },
-    keywords: "salary slip payslip vetan",
   },
   {
     id: "bilty",
@@ -531,6 +528,92 @@ export const TOOLS: readonly Tool[] = [
       hi: "ITC के लिए खरीद रजिस्टर को GSTR-2B से मिलाएँ।",
     },
     keywords: "gstr2b itc purchase match",
+  },
+
+  // ---------- C. HR & payroll ----------
+  {
+    id: "salary-slip",
+    path: "/salary-slip",
+    category: "hr",
+    icon: "idCard",
+    priority: "P2",
+    live: true,
+    name: { en: "Salary Slip", hi: "सैलरी स्लिप" },
+    description: {
+      en: "Payslip as per the new labour codes.",
+      hi: "नए लेबर कोड के हिसाब से सैलरी स्लिप।",
+    },
+    keywords: "salary slip payslip vetan",
+  },
+  {
+    id: "offer-letter",
+    path: "/offer-letter",
+    category: "hr",
+    icon: "fileCheck",
+    priority: "P2",
+    live: true,
+    name: { en: "Offer Letter", hi: "ऑफ़र लेटर" },
+    description: {
+      en: "Job offer with CTC breakup and acceptance section.",
+      hi: "CTC ब्योरे और स्वीकृति वाला नौकरी का ऑफ़र लेटर।",
+    },
+    keywords: "offer letter job offer ctc naukri ऑफ़र लेटर",
+  },
+  {
+    id: "appointment-letter",
+    path: "/appointment-letter",
+    category: "hr",
+    icon: "clipboard",
+    priority: "P2",
+    live: true,
+    name: { en: "Appointment Letter", hi: "नियुक्ति पत्र" },
+    description: {
+      en: "Joining letter with salary and employment terms.",
+      hi: "वेतन और नौकरी की शर्तों वाला नियुक्ति पत्र।",
+    },
+    keywords: "appointment letter joining letter niyukti patra नियुक्ति पत्र",
+  },
+  {
+    id: "experience-letter",
+    path: "/experience-letter",
+    category: "hr",
+    icon: "shieldCheck",
+    priority: "P2",
+    live: true,
+    name: { en: "Experience Letter", hi: "अनुभव प्रमाण पत्र" },
+    description: {
+      en: "Work experience certificate with service length.",
+      hi: "सेवा अवधि के साथ कार्य अनुभव प्रमाण पत्र।",
+    },
+    keywords: "experience letter certificate service anubhav praman patra अनुभव प्रमाण पत्र",
+  },
+  {
+    id: "relieving-letter",
+    path: "/relieving-letter",
+    category: "hr",
+    icon: "undo",
+    priority: "P2",
+    live: true,
+    name: { en: "Relieving Letter", hi: "कार्यमुक्ति पत्र" },
+    description: {
+      en: "Confirms an employee's exit and last working day.",
+      hi: "कर्मचारी के जाने और आखिरी कार्य दिवस की पुष्टि।",
+    },
+    keywords: "relieving letter resignation acceptance exit karyamukti कार्यमुक्ति पत्र",
+  },
+  {
+    id: "salary-certificate",
+    path: "/salary-certificate",
+    category: "hr",
+    icon: "banknote",
+    priority: "P2",
+    live: true,
+    name: { en: "Salary Certificate", hi: "वेतन प्रमाण पत्र" },
+    description: {
+      en: "Salary proof for bank loans, visas and rentals.",
+      hi: "बैंक लोन, वीज़ा और किराये के लिए वेतन का प्रमाण।",
+    },
+    keywords: "salary certificate income proof loan vetan praman patra वेतन प्रमाण पत्र",
   },
 ];
 
