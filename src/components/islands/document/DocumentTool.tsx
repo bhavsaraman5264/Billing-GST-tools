@@ -29,6 +29,7 @@ import { formatBp, formatInr } from "../../../lib/money";
 import * as storage from "../../../lib/storage";
 import type { Locale } from "../../../lib/words";
 import { Icon } from "../Icon";
+import * as I from "../../icons";
 import { Field, Section, Select, TextArea, TextInput, Toggle } from "./fields";
 import { fileToDataUrl } from "./image";
 import { ItemsEditor } from "./ItemsEditor";
@@ -37,6 +38,10 @@ import { downloadBlob, makePdf, pdfFileName, prefetchPdf, printPdf, sharePdf } f
 import { Preview } from "./Preview";
 import { logger } from "../../../lib/log";
 import { toAppError, userMessage } from "../../../lib/errors";
+import { isBackupDue } from "../../../lib/saved-data";
+import type { SaveUi } from "../ui/save-keys";
+import { SaveBadge, SaveFailedBanner, SaveStatus } from "../ui/SaveStatus";
+import { tidySoon, useAutosave } from "../ui/use-autosave";
 
 const log = logger("doc");
 
@@ -51,6 +56,9 @@ interface Props {
   locale: Locale;
   messages: DocUiMessages;
   convertTargets?: ConvertTarget[];
+  saveUi: SaveUi;
+  /** The "Your data" page (backup, restore, free up space). */
+  dataHref: string;
 }
 
 const PAPERS: PaperSize[] = ["a4", "a5", "thermal80", "thermal58"];
@@ -60,7 +68,14 @@ const COPY_SETS: CopyLabel[][] = [
   ["original", "duplicate", "triplicate"],
 ];
 
-export default function DocumentTool({ type, locale, messages, convertTargets = [] }: Props) {
+export default function DocumentTool({
+  type,
+  locale,
+  messages,
+  convertTargets = [],
+  saveUi,
+  dataHref,
+}: Props) {
   const m = (k: DocUiKey) => messages[k];
   const cfg = DOC_CONFIG[type];
 
@@ -74,6 +89,15 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
   const issues = useSignal<{ errors: Issue[]; warnings: Issue[] } | null>(null);
   const toast = useSignal("");
   const counter = useSignal(0);
+  const backupDue = useSignal(false);
+  // The document as loaded from the device: not saved again until the user changes something.
+  const loadedDoc = useRef<DocumentData | null>(null);
+  // Autosave the draft: after a pause, every 2 s while typing, and at once when the page is hidden.
+  const saveState = useAutosave(
+    doc,
+    storage.saveDraft,
+    (d) => !ready.value || d === loadedDoc.current,
+  );
 
   const totals = useComputed(() => calcTotals(doc.value));
   const options = useComputed<OutputOptions>(() => ({
@@ -119,21 +143,25 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
       if (prefs.paper && PAPERS.includes(prefs.paper as PaperSize))
         paper.value = prefs.paper as PaperSize;
       if (prefs.docLocale) docLocale.value = prefs.docLocale;
+      loadedDoc.current = doc.value;
       ready.value = true;
     });
+    if (profile) {
+      const now = new Date();
+      storage.markDataSince(now);
+      backupDue.value = isBackupDue(storage.loadBackupInfo(), now);
+    }
+    tidySoon();
   }, []);
 
   useSignalEffect(() => {
     counter.value = storage.loadCounter(type, fy.value);
   });
 
-  // ---- Autosave the draft (debounced) ----
-  const saveTimer = useRef<number | undefined>(undefined);
+  // When saving stops working, say once in full why (the status line stays red meanwhile).
+  const saveFailed = useComputed(() => saveState.value === "failed");
   useSignalEffect(() => {
-    const current = doc.value;
-    if (!ready.value) return;
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => storage.saveDraft(current), 600);
+    if (saveFailed.value) flash(userMessage("STO-01", locale));
   });
 
   // Re-check issues live once the user has tried to download.
@@ -234,7 +262,16 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
       logoDataUrl: d.logoDataUrl,
       signatureDataUrl: d.signatureDataUrl,
     });
+    if (ok) {
+      storage.markDataSince(new Date());
+      void storage.keepData(true);
+    }
     flash(ok ? m("docui.profile.saved") : userMessage("STO-01", locale));
+  }
+
+  function snoozeBackup() {
+    storage.snoozeBackupReminder(new Date());
+    backupDue.value = false;
   }
 
   function reset(sample: boolean) {
@@ -418,11 +455,11 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
             class="btn-secondary flex-1 sm:flex-none"
             onClick={() => reset(true)}
           >
-            <Icon name="sparkles" class="size-4" />
+            <Icon d={I.sparkles} class="size-4" />
             {m("docui.sample")}
           </button>
           <button type="button" class="btn-ghost flex-1 sm:flex-none" onClick={() => reset(false)}>
-            <Icon name="plus" class="size-4" />
+            <Icon d={I.plus} class="size-4" />
             {m("docui.clear")}
           </button>
         </div>
@@ -444,7 +481,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
             }`}
           >
             <span class="inline-flex items-center gap-2">
-              <Icon name={k === "form" ? "edit" : "eye"} class="size-4" />
+              <Icon d={k === "form" ? I.edit : I.eye} class="size-4" />
               {k === "form" ? m("docui.tabForm") : m("docui.tabPreview")}
             </span>
           </button>
@@ -454,12 +491,19 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
       <div class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)]">
         {/* ---------- Form ---------- */}
         <div class={`min-w-0 space-y-4 ${tab.value === "form" ? "" : "hidden lg:block"}`}>
+          {saveFailed.value && (
+            <SaveFailedBanner
+              message={userMessage("STO-01", locale)}
+              ui={saveUi}
+              dataHref={dataHref}
+            />
+          )}
           {issueList && (issueList.errors.length > 0 || issueList.warnings.length > 0) && (
             <div id="doc-issues" role="alert" class="space-y-2">
               {issueList.errors.length > 0 && (
                 <div class="bg-bad-soft text-bad rounded-xl p-4 text-sm">
                   <p class="flex items-center gap-2 font-semibold">
-                    <Icon name="alert" class="size-4" />
+                    <Icon d={I.alert} class="size-4" />
                     {m("docui.issue.title")}
                   </p>
                   <ul class="mt-1 list-disc pl-6">
@@ -472,7 +516,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
               {issueList.warnings.length > 0 && (
                 <div class="bg-warn-soft text-warn rounded-xl p-4 text-sm">
                   <p class="flex items-center gap-2 font-semibold">
-                    <Icon name="info" class="size-4" />
+                    <Icon d={I.info} class="size-4" />
                     {m("docui.issue.warnTitle")}
                   </p>
                   <ul class="mt-1 list-disc pl-6">
@@ -487,7 +531,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
 
           <Section
             title={m("docui.section.details")}
-            icon={<Icon name="invoice" class="text-accent-text size-5" />}
+            icon={<Icon d={I.invoice} class="text-accent-text size-5" />}
           >
             <div class="grid gap-3 sm:grid-cols-2">
               <Field
@@ -565,19 +609,35 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
 
           <Section
             title={m("docui.section.seller")}
-            icon={<Icon name="home" class="text-accent-text size-5" />}
+            icon={<Icon d={I.home} class="text-accent-text size-5" />}
             aside={
               <button
                 type="button"
                 onClick={saveProfile}
                 class="btn-ghost text-accent-text min-h-9 px-2 text-xs"
               >
-                <Icon name="save" class="size-4" />
+                <Icon d={I.save} class="size-4" />
                 <span class="hidden sm:inline">{m("docui.profile.save")}</span>
               </button>
             }
           >
             {partyFields("seller", d.seller)}
+            {backupDue.value && (
+              <div class="bg-accent-soft text-accent-soft-ink mt-4 rounded-xl p-3 text-sm">
+                <p class="flex items-start gap-2">
+                  <Icon d={I.shieldCheck} class="mt-0.5 size-4 shrink-0" />
+                  {saveUi["save.due"]}
+                </p>
+                <div class="mt-2 flex flex-wrap gap-2">
+                  <a href={dataHref} class="btn-primary min-h-11">
+                    {saveUi["save.dueAction"]}
+                  </a>
+                  <button type="button" class="btn-ghost min-h-11" onClick={snoozeBackup}>
+                    {saveUi["save.later"]}
+                  </button>
+                </div>
+              </div>
+            )}
           </Section>
 
           <Section
@@ -588,7 +648,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
                   ? m("docui.section.receivedFrom")
                   : m("docui.section.buyer")
             }
-            icon={<Icon name="user" class="text-accent-text size-5" />}
+            icon={<Icon d={I.user} class="text-accent-text size-5" />}
           >
             {partyFields("buyer", d.buyer)}
             {cfg.shipTo && (
@@ -606,7 +666,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
 
           <Section
             title={m("docui.section.items")}
-            icon={<Icon name="package" class="text-accent-text size-5" />}
+            icon={<Icon d={I.package} class="text-accent-text size-5" />}
             aside={<span class="chip">{d.items.length}</span>}
           >
             <ItemsEditor
@@ -625,7 +685,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
           {cfg.payment && (
             <Section
               title={m("docui.section.payment")}
-              icon={<Icon name="banknote" class="text-accent-text size-5" />}
+              icon={<Icon d={I.banknote} class="text-accent-text size-5" />}
             >
               <div class="grid gap-3 sm:grid-cols-2">
                 <Field
@@ -689,7 +749,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
 
           <Section
             title={m("docui.section.notes")}
-            icon={<Icon name="edit" class="text-accent-text size-5" />}
+            icon={<Icon d={I.edit} class="text-accent-text size-5" />}
           >
             <div class="grid gap-3">
               <Field label={m("docui.field.notes")}>
@@ -707,7 +767,7 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
 
           <Section
             title={m("docui.section.branding")}
-            icon={<Icon name="image" class="text-accent-text size-5" />}
+            icon={<Icon d={I.image} class="text-accent-text size-5" />}
           >
             <div class="grid gap-4 sm:grid-cols-2">
               {(["logoDataUrl", "signatureDataUrl"] as const).map((k) => (
@@ -720,12 +780,12 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
                       {d[k] ? (
                         <img src={d[k]} alt="" class="max-h-full max-w-full object-contain" />
                       ) : (
-                        <Icon name="image" class="size-6 text-black/30" />
+                        <Icon d={I.image} class="size-6 text-black/30" />
                       )}
                     </span>
                     <div class="min-w-0 flex-1">
                       <label class="btn-secondary min-h-9 cursor-pointer">
-                        <Icon name="plus" class="size-4" />
+                        <Icon d={I.plus} class="size-4" />
                         {m("docui.field.upload")}
                         <input
                           type="file"
@@ -779,16 +839,13 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
                     class="btn-secondary min-h-9"
                     onClick={() => convert(c)}
                   >
-                    <Icon name="arrowRight" class="size-4" />
+                    <Icon d={I.arrowRight} class="size-4" />
                     {m("docui.action.convert")}: {c.label}
                   </button>
                 ))}
               </div>
             )}
-            <p class="text-muted flex items-center gap-1.5 text-xs">
-              <Icon name="lock" class="size-3.5" />
-              {m("docui.saved")}
-            </p>
+            <SaveStatus state={saveState.value} ui={saveUi} dataHref={dataHref} />
           </div>
         </aside>
       </div>
@@ -798,7 +855,8 @@ export default function DocumentTool({ type, locale, messages, convertTargets = 
         <div class="mx-auto flex max-w-3xl items-center gap-2">
           <div class="mr-auto min-w-0">
             <p class="text-muted text-xs">
-              {m("docui.summary.total")} · {d.items.length} {m("docui.summary.items")}
+              {m("docui.summary.total")} · {d.items.length} {m("docui.summary.items")} ·{" "}
+              <SaveBadge state={saveState.value} ui={saveUi} />
             </p>
             <p class="truncate text-lg font-bold tabular-nums">{formatInr(t.grandTotal)}</p>
           </div>
@@ -848,7 +906,7 @@ function ActionButtons({
         onPointerEnter={prefetchPdf}
         onFocus={prefetchPdf}
       >
-        <Icon name="download" class="size-4" />
+        <Icon d={I.download} class="size-4" />
         {busy === "download"
           ? m("docui.action.working")
           : compact
@@ -863,7 +921,7 @@ function ActionButtons({
         onPointerEnter={prefetchPdf}
         aria-label={m("docui.action.share")}
       >
-        <Icon name="share" class="size-4" />
+        <Icon d={I.share} class="size-4" />
         <span class={compact ? "sr-only" : ""}>{m("docui.action.share")}</span>
       </button>
       <button
@@ -874,7 +932,7 @@ function ActionButtons({
         onPointerEnter={prefetchPdf}
         aria-label={m("docui.action.print")}
       >
-        <Icon name="printer" class="size-4" />
+        <Icon d={I.printer} class="size-4" />
         <span class={compact ? "sr-only" : ""}>{m("docui.action.print")}</span>
       </button>
     </>

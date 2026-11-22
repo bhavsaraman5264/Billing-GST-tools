@@ -3,12 +3,15 @@
  * Single router for every page in both languages:
  *   /            /hi            → home
  *   /tools       /hi/tools      → all tools
+ *   /feedback    /hi/feedback   → suggest a tool / report a problem
+ *   /my-data     /hi/my-data    → what this browser saved: backup, restore, delete
  *   /gst-tools   /hi/gst-tools  → category
  *   /<tool>      /hi/<tool>     → tool page (only tools that are built)
  */
 import HomePage from "../components/pages/HomePage.astro";
 import ToolListPage from "../components/pages/ToolListPage.astro";
 import FeedbackPage from "../components/pages/FeedbackPage.astro";
+import MyDataPage from "../components/pages/MyDataPage.astro";
 import { TOOL_PAGES } from "../components/pages/tools/registry";
 import { CATEGORIES, TOOLS, type CategoryId } from "../data/tools";
 import { LOCALES, type Locale } from "../i18n/t";
@@ -17,6 +20,7 @@ type RouteProps =
   | { locale: Locale; page: "home" }
   | { locale: Locale; page: "all" }
   | { locale: Locale; page: "feedback" }
+  | { locale: Locale; page: "data" }
   | { locale: Locale; page: "category"; categoryId: CategoryId }
   | { locale: Locale; page: "tool"; toolId: string };
 
@@ -41,6 +45,7 @@ export function getStaticPaths() {
       params: { slug: slug(locale, "/feedback") },
       props: { locale, page: "feedback" } as RouteProps,
     },
+    { params: { slug: slug(locale, "/my-data") }, props: { locale, page: "data" } as RouteProps },
     ...CATEGORIES.map((c) => ({
       params: { slug: slug(locale, c.path) },
       props: { locale, page: "category", categoryId: c.id } as RouteProps,
@@ -60,5 +65,6 @@ const ToolComponent = toolPage?.component;
 {props.page === "home" && <HomePage locale={props.locale} />}
 {props.page === "all" && <ToolListPage locale={props.locale} />}
 {props.page === "feedback" && <FeedbackPage locale={props.locale} />}
+{props.page === "data" && <MyDataPage locale={props.locale} />}
 {props.page === "category" && <ToolListPage locale={props.locale} categoryId={props.categoryId} />}
 {ToolComponent && <ToolComponent locale={props.locale} {...toolPage!.props} />}

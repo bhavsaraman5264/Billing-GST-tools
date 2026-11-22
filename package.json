@@ -14,10 +14,11 @@
     "test:watch": "vitest",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "ci": "npm run format:check && npm run test && npm run build",
+    "ci": "npm run format:check && npm run test && npm run build && npm run budget",
     "astro": "astro",
     "test:e2e": "node scripts/e2e-tools.mjs",
-    "audit": "node scripts/audit.mjs"
+    "audit": "node scripts/audit.mjs",
+    "budget": "node scripts/budget.mjs"
   },
   "dependencies": {
     "@astrojs/preact": "^6.1.1",

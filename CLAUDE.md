@@ -20,8 +20,10 @@ Node 26 (`.nvmrc`).
 | `npm run check`                 | Type check (`astro check`)                                                                          |
 | `npm run build`                 | Type check + static build to `dist/`                                                                |
 | `npm run format`                | Prettier                                                                                            |
-| `npm run ci`                    | format check + tests + build (run before a PR)                                                      |
+| `npm run ci`                    | format check + tests + build + JS budget (run before a PR)                                          |
+| `npm run budget`                | Up-front JS per page vs budgets (after `npm run build`; `--report` lists every page)                |
 | `npm run test:e2e`              | Uses every tool in a real browser (needs `npm run dev` running)                                     |
+| `node scripts/e2e-storage.mjs`  | Saving on the device: close-tab save, failed save, backup → clear → restore, old-format migration   |
 | `node scripts/e2e-feedback.mjs` | Feedback form flow with Web3Forms mocked (dev server started with `PUBLIC_WEB3FORMS_KEY=test-key`)  |
 | `npm run audit`                 | All pages × 3 widths: JS errors, overflow, broken links, labels (needs `astro preview --port 4322`) |
 
@@ -46,22 +48,56 @@ tests/                     Vitest tests for src/lib
   (5) and (6) disagree.
 - **Add a document type:** add it to `DOC_TYPES`, `DOC_CONFIG`, `DOC_LABELS`, `DOC_TOOL_IDS` and
   `data/pages/documents.ts`. The shared engine (form, preview, PDF) handles the rest.
+- **Add a calculator** (business or salary): logic in `src/lib/business/` or `src/lib/hr/` with
+  tests, an island in `islands/calc/` built from `layout.tsx`, `inputs.tsx`, `table.tsx` (import
+  only what it uses), copy + labels in `data/pages/business-calcs.ts` or `salary-calcs.ts`, a line
+  in `CalcToolPage.astro`, and the catalog entry. It is registered automatically from
+  `data/pages/calculators.ts`. Add its checks to `scripts/e2e-tools.mjs`.
+- Tax and payroll rules (tax slabs, PF ceiling, ESI, gratuity) live in `src/lib/hr/*.ts` with the
+  date they apply from in the header comment. When a Budget or notification changes them, update
+  the constants and their tests, and the "rules as of" note in `data/pages/salary-calcs.ts`.
 - PDFs: `src/lib/pdf/render.ts` (pdf-lib + fontkit, shapes Devanagari). Fonts are subset by
   `scripts/subset-fonts.mjs` from `fonts-src/` into `public/fonts/`. The renderer is lazy-loaded.
 - Feedback: `/feedback` posts to Web3Forms (key in `PUBLIC_WEB3FORMS_KEY`, see `.env.example`). It is the
   only place the site sends user-typed text to a third party; keep it opt-in and say so on the page.
+- Saving on the device: every tool saves through `src/lib/storage.ts` (never call localStorage
+  in a component) with `useAutosave` (`islands/ui/use-autosave.ts`, timing in `src/lib/autosave.ts`):
+  0.3 s after typing stops, at least every 2 s while typing, and at once when the page is hidden
+  or closed. Show `<SaveStatus>`; a failed save must be visible (STO-01), never a silent "Saved".
+  Logos and signatures are stored once as `image:<id>` and items hold `img:<id>` references
+  (`src/lib/stored-images.ts`); `storage.tidy()` moves old inline images and drops unused ones.
+- Your data page (`/my-data`, `DataManager` island): shows what is saved, backup file, restore,
+  delete one item or everything. Every saved item name is listed in `src/lib/saved-data.ts`:
+  new saved data needs an entry kind there or it is left out of backups. The backup file is in
+  `src/lib/backup.ts` (loaded only by that page); a format change must bump `BACKUP_VERSION`.
+  Restore never moves an invoice counter back.
 - Errors users can see: only through codes in `src/lib/errors.ts` (`throw new AppError("PDF-01")`,
-  `userMessage(code, locale)`). Never show raw error text. Lookup table: `docs/ERRORS.md`
-  (regenerate with `npx vite-node scripts/gen-errors-doc.ts`; a test fails if it is stale).
+  `userMessage(code, locale)`). Never show raw error text. Why each happens and what to check go
+  in `src/lib/error-notes.ts` (never shipped to browsers; the type checker makes every code have
+  notes). Lookup table: `docs/ERRORS.md` (regenerate with `npx vite-node scripts/gen-errors-doc.ts`;
+  a test fails if it is stale).
 - Logging: `const log = logger("area")` from `src/lib/log.ts`. `log.debug/info/time` only print when
   debugging is on (dev, or open any page with `?debug=1`; `?debug=0` turns it off). `log.warn/error`
   always print and keep the last 20 in sessionStorage, which bug reports attach. Never use bare
   `console.*`, and never log user-typed bill data.
 - Speed: `public/sw.js` caches assets/fonts/pages (bump the cache names if its logic changes);
-  the search index is lazy (`/search/<locale>.json`); the PDF engine is prefetched on first form
-  input. Measure with `scripts/perf.mjs` against `astro preview --port 4322`.
+  the search palette loads only when the user reaches for it (`client:search`,
+  `src/directives/search.ts`) and its index is lazy (`/search/<locale>.json`); the PDF engine is
+  prefetched on first form input. Measure with `scripts/perf.mjs` against `astro preview --port 4322`.
+- Icons in islands: `import * as I from "../icons"` then `<Icon d={I.download} />`. A build plugin
+  (`scripts/inline-icons.mjs`) swaps `I.name` for the path, so each island ships only its icons.
+  Never import `ICONS` (all icons) in an island; it is for Astro components and data.
+- Calculator islands (GST rules, business and salary calculators) use Preact hooks, not signals
+  (signals add ~4 KB, which a 20 KB page can't afford), and the shared kit in
+  `islands/calc/kit.tsx` (layout, money/percent/count fields, result rows, tables with CSV).
+  Big form tools (documents, HR letters, payroll) use signals. Import small helpers like
+  `todayIso` from `src/lib/basics.ts`, not `documents/defaults.ts`.
 - Dark mode: tokens in `src/styles/global.css` (`--c-*`), toggled by `data-theme` on `<html>`.
   Use token classes (`bg-surface`, `text-muted`, `border-line`, `bg-accent`), never raw colours.
+- Brand: "Kesariya" colours (accent `#bf3f0b` light, `#ff9a52` dark) and the "Mohar" logo
+  (`components/static/Logo.astro`, also `public/favicon.svg` and `favicon.ico`). Printed bills
+  repeat the light accent outside the tokens: `ACCENT`/`HEAD_BG` in `src/lib/pdf/render.ts` and
+  the paper colours in `islands/document/Preview.tsx`. Change all of them together.
 - No tax or money maths in components. Call `src/lib` instead.
 
 ## Money and tax rules
@@ -85,6 +121,10 @@ tests/                     Vitest tests for src/lib
 ## Performance budgets
 
 - Calculator pages: < 20 KB JS (gzip). Invoice page: < 80 KB JS, PDF excluded.
+- Other pages (home, lists, feedback, your data): < 30 KB.
+- Counted: everything a page downloads up front, gzipped (islands, their imports, page scripts,
+  inline scripts). Not counted: lazy `import()` chunks and on-demand islands. `npm run budget`
+  enforces this in `npm run ci`.
 - Lighthouse mobile ≥ 98.
 
 ## Responsive design (mobile-first)
@@ -98,7 +138,8 @@ tests/                     Vitest tests for src/lib
 ## UX rules
 
 - No login, no watermark, no popups.
-- Autosave drafts. Never lose user data.
+- Autosave drafts. Never lose user data, and never delete it unless the user asks (no automatic
+  clean-up of drafts). No "leave page?" dialogs: save on `pagehide`/`visibilitychange` instead.
 - Numeric inputs use `inputmode="decimal"`.
 - Errors block the download. Warnings (bad GSTIN checksum, missing HSN) only inform the user.
 

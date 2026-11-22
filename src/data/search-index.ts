@@ -1,3 +1,4 @@
+import { ICONS } from "../components/icons";
 import type { SearchItem } from "../components/islands/search-types";
 import { localePath, type Locale } from "../i18n/t";
 import { CATEGORIES, TOOLS } from "./tools";
@@ -9,7 +10,7 @@ export function searchIndex(locale: Locale): SearchItem[] {
     name: tool.name[locale],
     description: tool.description[locale],
     href: localePath(locale, tool.path),
-    icon: tool.icon,
+    icon: ICONS[tool.icon],
     live: tool.live,
     category: CATEGORIES.find((c) => c.id === tool.category)!.short[locale],
     // Search both languages so "chalan" or "चालान" both work.

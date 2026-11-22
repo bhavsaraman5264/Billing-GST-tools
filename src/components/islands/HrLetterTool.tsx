@@ -1,7 +1,8 @@
 /** One island for all HR letters: form on the left, live letter preview and download on the right. */
-import { useComputed, useSignal, useSignalEffect } from "@preact/signals";
-import { useEffect } from "preact/hooks";
-import { newId, todayIso } from "../../lib/documents/defaults";
+import { useComputed, useSignal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
+import { newId, todayIso } from "../../lib/basics";
+import { userMessage } from "../../lib/errors";
 import {
   calcPay,
   hrLetterIssues,
@@ -27,11 +28,18 @@ import {
 import { downloadBlob, loadFonts } from "./document/pdf-actions";
 import { DownloadButton } from "./DownloadButton";
 import { Icon } from "./Icon";
+import * as I from "../icons";
+import type { SaveUi } from "./ui/save-keys";
+import { SaveFailedBanner, SaveStatus } from "./ui/SaveStatus";
+import { tidySoon, useAutosave } from "./ui/use-autosave";
 
 interface Props {
   ui: Record<string, string>;
   locale: Locale;
   kind: HrLetterKind;
+  saveUi: SaveUi;
+  /** The "Your data" page (backup, restore, free up space). */
+  dataHref: string;
 }
 
 function initialDraft(ui: Props["ui"]): HrLetterDraft {
@@ -96,21 +104,26 @@ function PreviewBlock({ block }: { block: LetterBlock }) {
   );
 }
 
-export default function HrLetterTool({ ui, locale, kind }: Props) {
+export default function HrLetterTool({ ui, locale, kind, saveUi, dataHref }: Props) {
   const data = useSignal<HrLetterDraft>(initialDraft(ui));
   const loaded = useSignal(false);
+  // The letter as loaded from the device: not saved again until the user changes something.
+  const loadedValue = useRef<HrLetterDraft | null>(null);
+  const saveState = useAutosave(
+    data,
+    saveHrLetter,
+    (v) => !loaded.value || v === loadedValue.current,
+  );
   useEffect(() => {
     const saved = loadHrLetter();
     // Always set: hydration keeps the build-time value in date inputs until the next render.
     data.value = saved
       ? { ...saved, letterDate: saved.letterDate || todayIso() }
       : { ...data.value, letterDate: todayIso() };
+    loadedValue.current = data.value;
     loaded.value = true;
+    tidySoon();
   }, []);
-  useSignalEffect(() => {
-    const value = data.value;
-    if (loaded.value) saveHrLetter(value);
-  });
 
   const set = (p: Partial<HrLetterDraft>) => (data.value = { ...data.value, ...p });
   const d = data.value;
@@ -145,7 +158,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
   const image = (key: "logo" | "signature", label: string, width: number) => (
     <div class="flex flex-wrap items-center gap-3">
       <label class="btn-secondary w-fit cursor-pointer">
-        <Icon name="image" class="size-4" />
+        <Icon d={I.image} class="size-4" />
         {label}
         <input
           type="file"
@@ -187,7 +200,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
             aria-label={ui.remove}
             onClick={() => set({ [key]: d[key].filter((_, j) => j !== i) })}
           >
-            <Icon name="trash" class="size-4" />
+            <Icon d={I.trash} class="size-4" />
           </button>
         </div>
       ))}
@@ -196,7 +209,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
         class="btn-secondary w-full border-dashed"
         onClick={() => set({ [key]: [...d[key], { id: newId(), label: "", amount: 0 }] })}
       >
-        <Icon name="plus" class="size-4" />
+        <Icon d={I.plus} class="size-4" />
         {ui.addLine}
       </button>
     </div>
@@ -206,7 +219,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
   return (
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
       <div class="min-w-0 space-y-4">
-        <Section title={ui.company!} icon={<Icon name="home" class="text-accent-text size-5" />}>
+        <Section title={ui.company!} icon={<Icon d={I.home} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             <Field label={ui.companyName!} class="sm:col-span-2">
               {(id) => (
@@ -243,7 +256,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
           </div>
         </Section>
 
-        <Section title={ui.employee!} icon={<Icon name="idCard" class="text-accent-text size-5" />}>
+        <Section title={ui.employee!} icon={<Icon d={I.idCard} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             <Field label={ui.empName!}>
               {(id) => (
@@ -295,7 +308,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
           </div>
         </Section>
 
-        <Section title={ui.job!} icon={<Icon name="calendar" class="text-accent-text size-5" />}>
+        <Section title={ui.job!} icon={<Icon d={I.calendar} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             <Field label={ui.joiningDate!}>
               {(id) => (
@@ -424,14 +437,14 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
           <div class={certificate ? "grid gap-4 xl:grid-cols-2" : ""}>
             <Section
               title={ui.earnings!}
-              icon={<Icon name="trendingUp" class="text-accent-text size-5" />}
+              icon={<Icon d={I.trendingUp} class="text-accent-text size-5" />}
             >
               {payLines("earnings")}
             </Section>
             {certificate && (
               <Section
                 title={ui.deductions!}
-                icon={<Icon name="fileMinus" class="text-accent-text size-5" />}
+                icon={<Icon d={I.fileMinus} class="text-accent-text size-5" />}
               >
                 {payLines("deductions")}
               </Section>
@@ -439,7 +452,7 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
           </div>
         )}
 
-        <Section title={ui.signing!} icon={<Icon name="edit" class="text-accent-text size-5" />}>
+        <Section title={ui.signing!} icon={<Icon d={I.edit} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             <Field label={ui.signatoryName!}>
               {(id) => (
@@ -527,6 +540,15 @@ export default function HrLetterTool({ ui, locale, kind }: Props) {
           onClick={download}
           disabled={issues.value.errors.length > 0}
         />
+        {saveState.value === "failed" ? (
+          <SaveFailedBanner
+            message={userMessage("STO-01", locale)}
+            ui={saveUi}
+            dataHref={dataHref}
+          />
+        ) : (
+          <SaveStatus state={saveState.value} ui={saveUi} dataHref={dataHref} />
+        )}
       </aside>
     </div>
   );

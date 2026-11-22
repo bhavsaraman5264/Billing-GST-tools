@@ -11,6 +11,7 @@ import {
 } from "../../lib/reconcile";
 import { Select } from "./document/fields";
 import { Icon } from "./Icon";
+import * as I from "../icons";
 import { Choice } from "./ui/Choice";
 import type { Locale } from "../../lib/words";
 import { logger } from "../../lib/log";
@@ -108,7 +109,7 @@ export default function PurchaseMatcher({ ui, locale }: Props) {
     <div class="card p-4 sm:p-5">
       <p class="field-label">{label}</p>
       <label class="btn-secondary w-full cursor-pointer">
-        <Icon name="plus" class="size-4" />
+        <Icon d={I.plus} class="size-4" />
         {sheet ? sheet.name : ui.choose}
         <input
           type="file"
@@ -187,7 +188,7 @@ export default function PurchaseMatcher({ ui, locale }: Props) {
               </div>
             ))}
             <button type="button" class="btn-primary ml-auto" onClick={downloadReport}>
-              <Icon name="download" class="size-4" />
+              <Icon d={I.download} class="size-4" />
               {ui.download}
             </button>
           </div>

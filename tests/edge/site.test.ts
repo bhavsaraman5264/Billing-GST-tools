@@ -4,6 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { filterItems } from "../../src/components/islands/search-types";
+import { CALCULATOR_PAGES } from "../../src/data/pages/calculators";
 import { COMPLIANCE_PAGES } from "../../src/data/pages/compliance";
 import { DOCUMENT_PAGES } from "../../src/data/pages/documents";
 import {
@@ -267,7 +268,7 @@ describe("Page content for every live tool", () => {
     if (fixed[id]) return fixed[id];
     const docType = DOC_TYPES.find((t) => DOC_TOOL_IDS[t] === id);
     if (docType) return DOCUMENT_PAGES[docType];
-    const c = COMPLIANCE_PAGES[id];
+    const c = COMPLIANCE_PAGES[id] ?? CALCULATOR_PAGES[id];
     return c ? { en: c.en.page, hi: c.hi.page } : undefined;
   };
 

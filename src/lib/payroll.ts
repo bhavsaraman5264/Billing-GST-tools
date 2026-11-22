@@ -2,6 +2,7 @@
  * Rent receipts and salary slips: pure data + maths. PDF drawing lives in lib/pdf/simple-docs.ts.
  */
 import { addMonths, daysInMonth } from "./gst/dates";
+import { pfMonth } from "./hr/pf";
 import { roundHalfUp, type Paise } from "./money";
 
 // ---------------------------------------------------------------------------
@@ -63,6 +64,17 @@ export function rentReceipts(input: RentReceiptInput): RentReceipt[] {
 export const PAN_REQUIRED_ABOVE: Paise = 100_000 * 100;
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 
+/**
+ * Indian Stamp Act, Schedule I, Article 53: a receipt for more than ₹5,000 carries a ₹1 revenue
+ * stamp. The Act has no exemption for payment by UPI, bank or cheque, so this applies to every
+ * mode. States with their own Stamp Act mostly follow the same limit.
+ */
+export const REVENUE_STAMP_ABOVE: Paise = 5_000 * 100;
+
+export function needsRevenueStamp(monthlyRent: Paise): boolean {
+  return monthlyRent > REVENUE_STAMP_ABOVE;
+}
+
 export function rentWarnings(
   input: RentReceiptInput,
 ): ("panRequired" | "panInvalid" | "revenueStamp")[] {
@@ -70,8 +82,7 @@ export function rentWarnings(
   const pan = input.landlordPan.trim().toUpperCase();
   if (input.monthlyRent * 12 > PAN_REQUIRED_ABOVE && !pan) w.push("panRequired");
   if (pan && !PAN_RE.test(pan)) w.push("panInvalid");
-  // Cash receipts above ₹5,000 traditionally carry a revenue stamp.
-  if (input.paymentMode === "cash" && input.monthlyRent > 5_000 * 100) w.push("revenueStamp");
+  if (needsRevenueStamp(input.monthlyRent)) w.push("revenueStamp");
   return w;
 }
 
@@ -138,13 +149,13 @@ export function calcSalary(input: SalarySlipInput): SalaryResult {
   };
 }
 
-/** Employee PF: 12% of basic + DA, on wages capped at ₹15,000 unless the employer pays on full wages. */
+/**
+ * Employee PF: 12% of basic + DA, on wages capped at the PF wage ceiling (₹25,000 from
+ * 17 Sep 2026) unless the employer pays on full wages. Rules live in hr/pf.ts.
+ */
 export function pfEmployee(wages: Paise, capped = true): Paise {
-  const base = capped ? Math.min(wages, 15_000 * 100) : wages;
-  return roundHalfUp(base * 0.12);
+  return pfMonth(wages, !capped).employee;
 }
 
-/** Employee ESI: 0.75% of gross when gross is up to ₹21,000 a month. */
-export function esiEmployee(gross: Paise): Paise {
-  return gross <= 21_000 * 100 ? Math.ceil((gross * 0.0075) / 100) * 100 : 0;
-}
+/** Employee ESI: 0.75% of gross when gross is up to ₹21,000 a month (rules in hr/esi.ts). */
+export { esiEmployee } from "./hr/esi";

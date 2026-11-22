@@ -1,0 +1,51 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Faq from "../static/Faq.astro";
+import DataManager from "../islands/DataManager";
+import { DOC_TYPES, type DocType } from "../../lib/documents/types";
+import { DOC_TOOL_IDS, toolById } from "../../data/tools";
+import { createT, getMessages, localePath, type Locale, type MessageKey } from "../../i18n/t";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createT(locale);
+// The island gets only the "data.*" messages it shows (without the prefix), not the FAQ.
+const ui = Object.fromEntries(
+  Object.entries(getMessages(locale))
+    .filter(([k]) => k.startsWith("data.") && !k.startsWith("data.faq."))
+    .map(([k, v]) => [k.slice("data.".length), v]),
+);
+const docNames = Object.fromEntries(
+  DOC_TYPES.map((type) => [type, toolById(DOC_TOOL_IDS[type]).name[locale]]),
+) as Record<DocType, string>;
+const faq = [1, 2, 3, 4, 5].map((i) => ({
+  q: t(`data.faq.q${i}` as MessageKey),
+  a: t(`data.faq.a${i}` as MessageKey),
+}));
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${t("data.title")} · ${t("site.name")}`}
+  description={t("data.description")}
+  path="/my-data"
+  backHref="/"
+>
+  <div class="mx-auto max-w-xl px-4 pt-8">
+    <h1 class="text-2xl font-bold">{t("data.h1")}</h1>
+    <p class="text-muted mt-1 mb-5">{t("data.lead")}</p>
+    <DataManager
+      client:load
+      locale={locale}
+      ui={ui}
+      docNames={docNames}
+      invoiceHref={localePath(locale, toolById(DOC_TOOL_IDS.invoice).path)}
+    />
+  </div>
+  <div class="mx-auto max-w-xl">
+    <Faq title={t("data.faq.title")} items={faq} />
+  </div>
+</BaseLayout>

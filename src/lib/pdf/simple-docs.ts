@@ -1,7 +1,7 @@
 /** PDF layouts for rent receipts and salary slips (A4), reusing the main renderer's helpers. */
 import { formatInr, paiseToDecimal } from "../money";
 import type { RentReceiptInput, SalaryResult, SalarySlipInput } from "../payroll";
-import { rentReceipts } from "../payroll";
+import { needsRevenueStamp, rentReceipts } from "../payroll";
 import { amountInWords, type Locale } from "../words";
 import {
   ACCENT,
@@ -77,7 +77,7 @@ export async function renderRentReceipts(
   const M = 36;
   const slot = (H - 2 * M) / 3;
   const receipts = rentReceipts(input);
-  const stampNeeded = input.paymentMode === "cash" && input.monthlyRent > 500_000;
+  const stampNeeded = needsRevenueStamp(input.monthlyRent);
 
   receipts.forEach((r, i) => {
     const page = i % 3 === 0 ? pdf.addPage(A4) : pdf.getPage(pdf.getPageCount() - 1);

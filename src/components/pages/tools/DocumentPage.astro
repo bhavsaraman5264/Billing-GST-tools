@@ -5,8 +5,9 @@ import { DOCUMENT_PAGES } from "../../../data/pages/documents";
 import { DOC_CONFIG } from "../../../lib/documents/config";
 import type { DocType } from "../../../lib/documents/types";
 import { DOC_TOOL_IDS, toolById } from "../../../data/tools";
-import { getMessages, localePath, type Locale } from "../../../i18n/t";
+import { getMessages, localePath, pickMessages, type Locale } from "../../../i18n/t";
 import type { DocUiMessages } from "../../islands/document/messages";
+import { SAVE_KEYS } from "../../islands/ui/save-keys";
 
 interface Props {
   locale: Locale;
@@ -36,5 +37,7 @@ const convertTargets = (DOC_CONFIG[docType].convertTo ?? []).map((type) => {
     locale={locale}
     messages={messages}
     convertTargets={convertTargets}
+    saveUi={pickMessages(locale, SAVE_KEYS)}
+    dataHref={localePath(locale, "/my-data")}
   />
 </ToolLayout>

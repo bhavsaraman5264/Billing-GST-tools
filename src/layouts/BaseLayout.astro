@@ -1,6 +1,7 @@
 ---
 import "../styles/global.css";
 import Icon from "../components/static/Icon.astro";
+import Logo from "../components/static/Logo.astro";
 import SearchPalette from "../components/islands/SearchPalette";
 import { CATEGORIES, TOOLS } from "../data/tools";
 import { createT, localePath, pickMessages, type Locale } from "../i18n/t";
@@ -43,6 +44,15 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    {/* Must come before every other style: if the browser reads any stylesheet without this rule
+         first, it cancels the page fade and throws an error on pages that are not cached yet. */}
+    <style is:inline>
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
+    </style>
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
@@ -55,8 +65,9 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content={locale === "en" ? "en_IN" : "hi_IN"} />
-    <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0b0f16" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f8f6f4" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f0d0b" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     {/* Set the theme before first paint so there is no light/dark flash. */}
     <script is:inline>
@@ -96,11 +107,13 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
             e.preventDefault();
             return;
           }
+          var typing =
+            t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
           var isKey =
             e.type === "keydown" &&
-            (e.ctrlKey || e.metaKey) &&
             e.key &&
-            e.key.toLowerCase() === "k";
+            (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") ||
+              (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey));
           var isTap = e.type === "click" && t && t.closest && t.closest("[data-open-search]");
           if (isKey || isTap) {
             if (isKey) e.preventDefault();
@@ -121,7 +134,7 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
       {t("nav.skip")}
     </a>
 
-    <header class="border-line bg-surface/85 sticky top-0 z-40 border-b backdrop-blur-md">
+    <header class="border-line bg-surface/85 sticky top-0 z-40 border-b backdrop-blur-md [view-transition-name:site-header]">
       <div class="mx-auto flex h-16 max-w-7xl items-center gap-2 px-4 sm:gap-4">
         {backHref && (
           <a
@@ -134,13 +147,12 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
             <Icon name="arrowLeft" class="size-5" />
           </a>
         )}
-        <a href={localePath(locale, "/")} class="flex shrink-0 items-center gap-2 font-bold">
-          <span
-            class="bg-accent text-on-accent flex size-9 items-center justify-center rounded-xl text-lg"
-            aria-hidden="true"
-          >
-            ₹
-          </span>
+        <a
+          href={localePath(locale, "/")}
+          class="flex shrink-0 items-center gap-2 font-bold"
+          aria-label={t("site.name")}
+        >
+          <Logo class="size-9 shrink-0" />
           <span class="hidden text-lg tracking-tight min-[400px]:inline">{t("site.name")}</span>
         </a>
 
@@ -226,6 +238,14 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
                 <Icon name="edit" class="text-muted size-5" />
                 {t("nav.feedback")}
               </a>
+              <a
+                href={localePath(locale, "/my-data")}
+                aria-current={isActive(localePath(locale, "/my-data")) ? "page" : undefined}
+                class="hover:bg-surface-2 aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-ink flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium"
+              >
+                <Icon name="save" class="text-muted size-5" />
+                {t("nav.myData")}
+              </a>
             </nav>
           </details>
         </div>
@@ -240,12 +260,7 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
       <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div class="lg:col-span-2">
           <a href={localePath(locale, "/")} class="flex items-center gap-2 font-bold">
-            <span
-              class="bg-accent text-on-accent flex size-8 items-center justify-center rounded-lg"
-              aria-hidden="true"
-            >
-              ₹
-            </span>
+            <Logo class="size-8 shrink-0" />
             {t("site.name")}
           </a>
           <p class="text-muted mt-3 max-w-md text-sm leading-relaxed">{t("footer.note")}</p>
@@ -267,6 +282,11 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
                 class="text-accent-text font-medium hover:underline"
               >
                 {t("footer.feedback")}
+              </a>
+            </li>
+            <li>
+              <a href={localePath(locale, "/my-data")} class="hover:text-ink">
+                {t("footer.myData")}
               </a>
             </li>
           </ul>
@@ -294,8 +314,9 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
       </div>
     </footer>
 
+    {/* Loads only when the user reaches for search (src/directives/search.ts). */}
     <SearchPalette
-      client:load
+      client:search
       indexUrl={`/search/${locale}.json`}
       messages={pickMessages(locale, SEARCH_KEYS)}
       feedbackHref={localePath(locale, "/feedback")}

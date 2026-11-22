@@ -1,14 +1,13 @@
 ---
 import ToolLayout from "../../../layouts/ToolLayout.astro";
-import {
-  DueDates,
-  Einvoice,
-  Eway,
-  Interest,
-  Irp,
-  LateFee,
-  TimeBar,
-} from "../../islands/GstRuleTools";
+// One island per tool, so each page downloads only its own tool.
+import DueDates from "../../islands/gst-rules/DueDates";
+import Einvoice from "../../islands/gst-rules/Einvoice";
+import Eway from "../../islands/gst-rules/Eway";
+import Interest from "../../islands/gst-rules/Interest";
+import Irp from "../../islands/gst-rules/Irp";
+import LateFee from "../../islands/gst-rules/LateFee";
+import TimeBar from "../../islands/gst-rules/TimeBar";
 import HsnFinder from "../../islands/HsnFinder";
 import Gstr1vs3b from "../../islands/Gstr1vs3b";
 import PurchaseMatcher from "../../islands/PurchaseMatcher";
@@ -16,7 +15,8 @@ import { RentReceiptTool, SalarySlipTool } from "../../islands/PayrollTools";
 import HrLetterTool from "../../islands/HrLetterTool";
 import { HR_LETTER_KINDS, HR_LETTER_TOOL_IDS } from "../../../lib/hr-letters";
 import { COMPLIANCE_PAGES } from "../../../data/pages/compliance";
-import type { Locale } from "../../../i18n/t";
+import { localePath, pickMessages, type Locale } from "../../../i18n/t";
+import { SAVE_KEYS } from "../../islands/ui/save-keys";
 
 interface Props {
   locale: Locale;
@@ -26,6 +26,11 @@ interface Props {
 const { locale, toolId } = Astro.props;
 const { page, ui } = COMPLIANCE_PAGES[toolId]![locale];
 const p = { ui, locale };
+// Tools that keep a form on the device show its save status and link to the "Your data" page.
+const saving = {
+  saveUi: pickMessages(locale, SAVE_KEYS),
+  dataHref: localePath(locale, "/my-data"),
+};
 const hrKind = HR_LETTER_KINDS.find((k) => HR_LETTER_TOOL_IDS[k] === toolId);
 ---
 
@@ -48,7 +53,7 @@ const hrKind = HR_LETTER_KINDS.find((k) => HR_LETTER_TOOL_IDS[k] === toolId);
   {toolId === "rate-comparison" && <HsnFinder client:load {...p} compare />}
   {toolId === "gstr1-3b" && <Gstr1vs3b client:load {...p} />}
   {toolId === "gstr2b-match" && <PurchaseMatcher client:load {...p} />}
-  {toolId === "rent-receipt" && <RentReceiptTool client:load {...p} />}
-  {toolId === "salary-slip" && <SalarySlipTool client:load {...p} />}
-  {hrKind && <HrLetterTool client:load {...p} kind={hrKind} />}
+  {toolId === "rent-receipt" && <RentReceiptTool client:load {...p} {...saving} />}
+  {toolId === "salary-slip" && <SalarySlipTool client:load {...p} {...saving} />}
+  {hrKind && <HrLetterTool client:load {...p} {...saving} kind={hrKind} />}
 </ToolLayout>

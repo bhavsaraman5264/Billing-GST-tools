@@ -1,6 +1,8 @@
 import { useComputed, useSignal } from "@preact/signals";
 import { useEffect, useRef } from "preact/hooks";
 import { Icon } from "./Icon";
+import * as I from "../icons";
+
 import { filterItems, type SearchItem, type SearchKey } from "./search-types";
 import { logger } from "../../lib/log";
 import { userMessage } from "../../lib/errors";
@@ -141,7 +143,7 @@ export default function SearchPalette({ indexUrl, messages: m, feedbackHref }: P
       }}
     >
       <div class="border-line flex items-center gap-3 border-b px-4">
-        <Icon name="search" class="text-muted size-5 shrink-0" />
+        <Icon d={I.search} class="text-muted size-5 shrink-0" />
         <input
           ref={inputRef}
           type="search"
@@ -166,7 +168,7 @@ export default function SearchPalette({ indexUrl, messages: m, feedbackHref }: P
           class="btn-ghost size-9 min-h-9 shrink-0 px-0"
           aria-label={m["search.close"]}
         >
-          <Icon name="close" class="size-4" />
+          <Icon d={I.close} class="size-4" />
         </button>
       </div>
 
@@ -186,7 +188,7 @@ export default function SearchPalette({ indexUrl, messages: m, feedbackHref }: P
               href={`${feedbackHref}?type=tool&q=${encodeURIComponent(query.value.trim())}`}
               class="btn-secondary mt-3"
             >
-              <Icon name="plus" class="size-4" />
+              <Icon d={I.plus} class="size-4" />
               {m["search.request"]}
             </a>
           </li>
@@ -207,7 +209,7 @@ export default function SearchPalette({ indexUrl, messages: m, feedbackHref }: P
               } ${item.live ? "" : "cursor-default opacity-60"}`}
             >
               <span class="bg-surface-2 text-accent-text flex size-9 shrink-0 items-center justify-center rounded-lg">
-                <Icon name={item.icon} class="size-5" />
+                <Icon d={item.icon} class="size-5" />
               </span>
               <span class="min-w-0 flex-1">
                 <span class="block truncate font-medium">{item.name}</span>

@@ -100,8 +100,8 @@ export function Preview({ doc, totals, options, numberPlaceholder }: Props) {
       class="bg-paper text-paper-ink mx-auto w-full overflow-hidden rounded-md p-5 text-[10.5px] leading-snug shadow-(--shadow-pop) sm:p-7"
       style={{ aspectRatio: options.paper === "a5" ? "1 / 1.414" : undefined, minHeight: "32rem" }}
     >
-      <div class="flex items-start justify-between gap-3 border-b-2 border-[#1f56d6] pb-2">
-        <p class="text-base font-bold tracking-tight text-[#1f56d6] sm:text-lg">
+      <div class="flex items-start justify-between gap-3 border-b-2 border-[#bf3f0b] pb-2">
+        <p class="text-base font-bold tracking-tight text-[#bf3f0b] sm:text-lg">
           {L.title[doc.type]}
         </p>
         {["invoice", "bill_of_supply", "challan", "credit_note", "debit_note"].includes(
@@ -177,7 +177,7 @@ export function Preview({ doc, totals, options, numberPlaceholder }: Props) {
       <div class="mt-3 overflow-x-auto">
         <table class="w-full min-w-[28rem] border-collapse">
           <thead>
-            <tr class="bg-[#eef3ff] text-left text-[9.5px]">
+            <tr class="bg-[#fff0e5] text-left text-[9.5px]">
               <th class="px-1.5 py-1.5">{L.colNo}</th>
               <th class="px-1.5 py-1.5">{L.colItem}</th>
               {!simple && <th class="px-1.5 py-1.5">{L.colHsn}</th>}
@@ -259,9 +259,9 @@ export function Preview({ doc, totals, options, numberPlaceholder }: Props) {
               <dd>{money(totals.roundOff)}</dd>
             </div>
           )}
-          <div class="mt-1 flex justify-between gap-4 bg-[#eef3ff] px-2 py-1.5 text-sm font-bold">
+          <div class="mt-1 flex justify-between gap-4 bg-[#fff0e5] px-2 py-1.5 text-sm font-bold">
             <dt>{doc.type === "receipt" ? L.totalReceived : L.total}</dt>
-            <dd class="text-[#1f56d6]">{money(totals.grandTotal)}</dd>
+            <dd class="text-[#bf3f0b]">{money(totals.grandTotal)}</dd>
           </div>
           {totals.deductions.map((d) => (
             <div key={d.kind} class="flex justify-between gap-4 py-0.5">

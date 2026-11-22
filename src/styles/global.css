@@ -6,50 +6,50 @@
 /* ---------- Design tokens ---------- */
 :root {
   color-scheme: light;
-  --c-canvas: #f6f7f9;
+  --c-canvas: #f8f6f4;
   --c-surface: #ffffff;
-  --c-surface-2: #f0f3f7;
-  --c-ink: #101828;
-  --c-muted: #556070;
-  --c-line: #e3e7ed;
-  --c-line-strong: #cbd2dc;
-  --c-accent: #1f56d6;
-  --c-accent-hover: #1946b0;
+  --c-surface-2: #f3efeb;
+  --c-ink: #1d1511;
+  --c-muted: #63574f;
+  --c-line: #ebe4de;
+  --c-line-strong: #d6cbc2;
+  --c-accent: #bf3f0b;
+  --c-accent-hover: #9f3409;
   --c-on-accent: #ffffff;
-  --c-accent-text: #1a4fc4;
-  --c-accent-soft: #eaf1ff;
-  --c-accent-soft-ink: #163e9c;
+  --c-accent-text: #ad390a;
+  --c-accent-soft: #fff0e5;
+  --c-accent-soft-ink: #872c07;
   --c-ok: #0f7a45;
   --c-ok-soft: #e6f6ee;
-  --c-warn: #9a5700;
-  --c-warn-soft: #fff4e0;
+  --c-warn: #836000;
+  --c-warn-soft: #fff7d1;
   --c-bad: #b42318;
   --c-bad-soft: #fdecea;
   --c-paper: #ffffff;
   --c-paper-ink: #111111;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05);
-  --shadow-pop: 0 12px 32px rgb(16 24 40 / 0.18);
+  --shadow-card: 0 1px 2px rgb(29 21 17 / 0.05);
+  --shadow-pop: 0 12px 32px rgb(29 21 17 / 0.18);
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --c-canvas: #0b0f16;
-  --c-surface: #121823;
-  --c-surface-2: #19212f;
-  --c-ink: #e6e9ef;
-  --c-muted: #9aa4b4;
-  --c-line: #243042;
-  --c-line-strong: #33415a;
-  --c-accent: #8db0ff;
-  --c-accent-hover: #a9c3ff;
-  --c-on-accent: #0b1220;
-  --c-accent-text: #9dbbff;
-  --c-accent-soft: #172440;
-  --c-accent-soft-ink: #c6d7ff;
+  --c-canvas: #0f0d0b;
+  --c-surface: #1a1613;
+  --c-surface-2: #231e1a;
+  --c-ink: #efe9e4;
+  --c-muted: #ab9f95;
+  --c-line: #2f2823;
+  --c-line-strong: #433930;
+  --c-accent: #ff9a52;
+  --c-accent-hover: #ffb27c;
+  --c-on-accent: #2a1204;
+  --c-accent-text: #ffa465;
+  --c-accent-soft: #35210f;
+  --c-accent-soft-ink: #ffd4b2;
   --c-ok: #5fd39a;
   --c-ok-soft: #0f2a1e;
-  --c-warn: #f2b35c;
-  --c-warn-soft: #2e2210;
+  --c-warn: #e8c95a;
+  --c-warn-soft: #2a240c;
   --c-bad: #ff8b80;
   --c-bad-soft: #341614;
   /* Documents always preview on white paper, like the printed copy. */
@@ -97,6 +97,20 @@
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
     scroll-padding-top: 5rem;
+    /* Lets height animate to auto (FAQ answers). */
+    interpolate-size: allow-keywords;
+  }
+
+  /* Buttons and cards show their own pressed state instead of the grey tap box. */
+  a,
+  button,
+  summary,
+  label {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  a.card:active {
+    scale: 0.99;
   }
 
   body {
@@ -120,7 +134,7 @@
 }
 
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition select-none disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition select-none active:not-disabled:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility btn-primary {
   @apply btn bg-accent text-on-accent hover:bg-accent-hover;
@@ -148,6 +162,30 @@
 
 @utility chip {
   @apply bg-surface-2 text-muted inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+}
+
+/* ---------- Motion: CSS only, so it adds no JS. Browsers without support just skip it. ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  .faq-item::details-content {
+    block-size: 0;
+    overflow-y: clip;
+    transition:
+      block-size 200ms ease,
+      content-visibility 200ms allow-discrete;
+  }
+  .faq-item[open]::details-content {
+    block-size: auto;
+  }
+
+  /* Pages fade into each other while the sticky header stays put (opt-in: BaseLayout <head>). */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 160ms;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

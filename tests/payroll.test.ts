@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   calcSalary,
   esiEmployee,
+  needsRevenueStamp,
   pfEmployee,
   rentMonths,
   rentReceipts,
@@ -41,7 +42,16 @@ describe("rent receipts", () => {
 
   it("warns about PAN and revenue stamp", () => {
     expect(rentWarnings(rent)).toEqual(["panRequired", "revenueStamp"]);
-    expect(rentWarnings({ ...rent, landlordPan: "ABCDE1234F", paymentMode: "upi" })).toEqual([]);
+    // The stamp rule is about the receipt amount, not how the rent was paid.
+    expect(rentWarnings({ ...rent, landlordPan: "ABCDE1234F", paymentMode: "upi" })).toEqual([
+      "revenueStamp",
+    ]);
+    expect(rentWarnings({ ...rent, landlordPan: "ABCDE1234F", monthlyRent: 500_000 })).toEqual([]);
+  });
+
+  it("needs a revenue stamp only above ₹5,000", () => {
+    expect(needsRevenueStamp(500_000)).toBe(false);
+    expect(needsRevenueStamp(500_001)).toBe(true);
   });
 
   it("renders 4 pages for 12 months", async () => {
@@ -83,7 +93,9 @@ describe("salary slip", () => {
   });
 
   it("statutory helpers", () => {
-    expect(pfEmployee(2_000_000)).toBe(180_000); // capped at ₹15,000 → ₹1,800
+    expect(pfEmployee(2_000_000)).toBe(240_000); // ₹20,000 is under the ₹25,000 ceiling → ₹2,400
+    expect(pfEmployee(3_000_000)).toBe(300_000); // capped at ₹25,000 → ₹3,000
+    expect(pfEmployee(3_000_000, false)).toBe(360_000); // employer pays on full wages
     expect(esiEmployee(2_000_000)).toBe(15_000);
     expect(esiEmployee(2_200_000)).toBe(0);
   });

@@ -1,5 +1,7 @@
-// Builds docs/ERRORS.md content from src/lib/errors.ts (used by the generator and by a test).
-import { ERRORS } from "../src/lib/errors";
+// Builds docs/ERRORS.md content from src/lib/errors.ts and src/lib/error-notes.ts
+// (used by the generator and by a test).
+import { ERROR_NOTES } from "../src/lib/error-notes";
+import { ERRORS, type ErrorCode } from "../src/lib/errors";
 
 export function errorsMarkdown(): string {
   const lines = [
@@ -14,8 +16,11 @@ export function errorsMarkdown(): string {
     "|---|---|---|---|---|",
   ];
   for (const [code, e] of Object.entries(ERRORS)) {
+    const notes = ERROR_NOTES[code as ErrorCode];
     const cell = (s: string) => s.replace(/\|/g, "\\|");
-    lines.push(`| **${code}** | ${e.side} | ${cell(e.en)} | ${cell(e.cause)} | ${cell(e.fix)} |`);
+    lines.push(
+      `| **${code}** | ${e.side} | ${cell(e.en)} | ${cell(notes.cause)} | ${cell(notes.fix)} |`,
+    );
   }
   return lines.join("\n") + "\n";
 }

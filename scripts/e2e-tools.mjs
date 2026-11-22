@@ -277,6 +277,105 @@ errs = await withPage(390, async (p) => {
 });
 check("HR letters no JS errors", !errs.length, errs.join(" | "));
 
+// ---------- Business and salary calculators ----------
+/** Waits up to 5 s for text to appear (results update after typing). */
+const has = (p, text) =>
+  p
+    .getByText(text)
+    .first()
+    .waitFor({ timeout: 5000 })
+    .then(
+      () => true,
+      () => false,
+    );
+const pick = (p, name) => p.getByRole("radio", { name, exact: true }).check({ force: true });
+
+errs = await withPage(390, async (p) => {
+  await go(p, "/upi-qr-code-generator");
+  await p.getByLabel("Your UPI ID").fill("abc");
+  check("UPI QR: a wrong UPI ID is flagged", await has(p, "doesn't look right"));
+  await p.getByLabel("Your UPI ID").fill("sharmastore@okaxis");
+  await p.getByLabel("Name shown to the payer").fill("Sharma Store");
+  await p.getByLabel("Amount (optional)").fill("250");
+  await p.locator("#upi-card svg path").waitFor({ timeout: 10_000 });
+  const d = (await p.locator("#upi-card svg path").getAttribute("d")) ?? "";
+  check("UPI QR: the QR is drawn", d.length > 200, `${d.length} chars`);
+  check("UPI QR: the card shows the amount", await has(p, "₹250.00"));
+  const png = await download(p, p.getByRole("button", { name: /Download card/ }));
+  check("UPI QR: card downloads as PNG", png === "upi-qr-sharmastore-okaxis.png", png);
+});
+check("UPI QR no JS errors", !errs.length, errs.join(" | "));
+
+errs = await withPage(390, async (p) => {
+  await go(p, "/profit-margin-calculator");
+  check("Margin: cost ₹80, price ₹100 → 20% margin", await has(p, /^20%$/));
+  check("Margin: and a 25% markup", await has(p, /Markup: 25%/));
+  await pick(p, "Margin I want");
+  await p.getByLabel("Margin", { exact: true }).fill("30");
+  check("Margin: 30% margin on ₹80 → ₹114.29", await has(p, "₹114.29"));
+  await pick(p, "18%");
+  check("Margin: with 18% GST → ₹134.86", await has(p, "₹134.86"));
+  await go(p, "/markup-calculator");
+  check("Markup: ₹80 + 25% → ₹100", await has(p, "₹100.00"));
+  await go(p, "/discount-calculator");
+  check("Discount: ₹1,000 less 10+5% → ₹855", await has(p, "₹855.00"));
+  check("Discount: 10+5% is 14.5% in total", await has(p, "14.5%"));
+  await p.getByLabel("Discount %", { exact: true }).fill("abc");
+  check("Discount: a wrong discount is flagged", await has(p, /Write percentages like/));
+  await pick(p, "Find the discount %");
+  await p.getByLabel("Sale price").fill("800");
+  check("Discount: ₹1,000 → ₹800 is 20%", await has(p, /^20%$/));
+  await go(p, "/break-even-calculator");
+  check("Break-even: ₹50,000 ÷ ₹200 → 250 units", await has(p, "250 units"));
+  check("Break-even: sales ₹1,25,000", await has(p, "₹1,25,000.00"));
+});
+check("Margin, discount, break-even no JS errors", !errs.length, errs.join(" | "));
+
+errs = await withPage(1280, async (p) => {
+  await go(p, "/emi-calculator");
+  await p.getByLabel("Loan amount").fill("1000000");
+  await p.getByLabel("Interest rate (yearly)").fill("10");
+  await p.getByLabel("Loan period").fill("1");
+  check("EMI: ₹10 lakh at 10% for a year → ₹87,915.89", await has(p, "₹87,915.89"));
+  await pick(p, "Month-wise");
+  await p.getByText("Month-wise").nth(1).waitFor();
+  check("EMI: month-wise schedule has 12 rows", (await p.locator("table tbody tr").count()) === 12);
+  const csv = await download(p, p.getByRole("button", { name: "Download CSV" }));
+  check("EMI: schedule downloads as CSV", csv === "emi-schedule-month.csv", csv);
+  await go(p, "/depreciation-calculator");
+  check("Depreciation: ₹1 lakh at 15% WDV → ₹44,370.53 after 5 years", await has(p, "₹44,370.53"));
+  await pick(p, "Straight line (books)");
+  check("Depreciation: straight line ends at the ₹5,000 residual", await has(p, "₹5,000.00"));
+  await go(p, "/hi/emi-calculator");
+  check("EMI page in Hindi", await has(p, "मासिक EMI"));
+});
+check("EMI and depreciation no JS errors", !errs.length, errs.join(" | "));
+
+errs = await withPage(390, async (p) => {
+  await go(p, "/ctc-to-in-hand-salary-calculator");
+  check("CTC: ₹12 lakh → ₹91,395 a month", await has(p, "₹91,395.00"));
+  check("CTC: breakup table", await has(p, "Gross salary"));
+  await go(p, "/gratuity-calculator");
+  await p.getByLabel("Joining date").fill("2016-04-01");
+  await p.getByLabel("Last working day").fill("2026-04-01");
+  check("Gratuity: 10 years on ₹30,000 → ₹1,73,076.92", await has(p, "₹1,73,076.92"));
+  await pick(p, "Fixed-term contract");
+  await p.getByLabel("Joining date").fill("2025-01-01");
+  await p.getByLabel("Last working day").fill("2025-12-01");
+  check("Gratuity: 11 months fixed-term is not eligible", await has(p, /Not eligible yet/));
+  await go(p, "/pf-calculator");
+  check("PF: ₹30,000 wages → your 12% is ₹3,000", await has(p, "₹3,000.00"));
+  check("PF: employer pension share ₹2,083", await has(p, "₹2,083.00"));
+  const csv = await download(p, p.getByRole("button", { name: "Download CSV" }));
+  check("PF: balance downloads as CSV", csv === "epf-balance.csv", csv);
+  await go(p, "/business-calculators");
+  check(
+    "Business calculators category lists the new tools",
+    (await p.getByRole("link", { name: /EMI Calculator/ }).count()) > 0,
+  );
+});
+check("Salary calculators no JS errors", !errs.length, errs.join(" | "));
+
 // Site chrome: theme persists, language switch keeps the page, search keyboard
 errs = await withPage(1366, async (p) => {
   await go(p, "/gst-calculator");

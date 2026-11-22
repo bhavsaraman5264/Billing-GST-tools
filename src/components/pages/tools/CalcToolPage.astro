@@ -1,0 +1,39 @@
+---
+/** Business and salary calculators: page copy from data/pages/calculators.ts, one island each. */
+import ToolLayout from "../../../layouts/ToolLayout.astro";
+import BreakEvenCalc from "../../islands/calc/BreakEvenCalc";
+import CtcCalc from "../../islands/calc/CtcCalc";
+import DepreciationCalc from "../../islands/calc/DepreciationCalc";
+import DiscountCalc from "../../islands/calc/DiscountCalc";
+import EmiCalc from "../../islands/calc/EmiCalc";
+import GratuityCalc from "../../islands/calc/GratuityCalc";
+import MarginCalc from "../../islands/calc/MarginCalc";
+import PfCalc from "../../islands/calc/PfCalc";
+import UpiQr from "../../islands/calc/UpiQr";
+import { CALCULATOR_PAGES } from "../../../data/pages/calculators";
+import type { Locale } from "../../../i18n/t";
+
+interface Props {
+  locale: Locale;
+  toolId: string;
+}
+
+const { locale, toolId } = Astro.props;
+const { page, ui } = CALCULATOR_PAGES[toolId]![locale];
+const p = { ui, locale };
+// Tools with a schedule table below the result use the full width.
+const wide = ["emi", "depreciation", "ctc-in-hand", "pf"].includes(toolId);
+---
+
+<ToolLayout locale={locale} toolId={toolId} content={page} wide={wide}>
+  {toolId === "upi-qr" && <UpiQr client:load {...p} />}
+  {toolId === "profit-margin" && <MarginCalc client:load {...p} startWith="price" />}
+  {toolId === "markup" && <MarginCalc client:load {...p} startWith="markup" />}
+  {toolId === "discount" && <DiscountCalc client:load {...p} />}
+  {toolId === "emi" && <EmiCalc client:load {...p} />}
+  {toolId === "break-even" && <BreakEvenCalc client:load {...p} />}
+  {toolId === "depreciation" && <DepreciationCalc client:load {...p} />}
+  {toolId === "ctc-in-hand" && <CtcCalc client:load {...p} />}
+  {toolId === "gratuity" && <GratuityCalc client:load {...p} />}
+  {toolId === "pf" && <PfCalc client:load {...p} />}
+</ToolLayout>

@@ -301,11 +301,14 @@ describe("PDF", () => {
 });
 
 describe("catalog", () => {
-  it("HR & Payroll holds the salary slip and all five letters", () => {
+  it("HR & Payroll holds the salary slip, all five letters and the salary calculators", () => {
     expect(categoryById("hr").path).toBe("/hr-payroll");
     expect(toolsIn("hr").map((t) => t.id)).toEqual([
       "salary-slip",
       ...HR_LETTER_KINDS.map((k) => HR_LETTER_TOOL_IDS[k]),
+      "ctc-in-hand",
+      "gratuity",
+      "pf",
     ]);
     expect(toolsIn("documents").some((t) => t.id === "salary-slip")).toBe(false);
     expect(toolById("salary-slip").path).toBe("/salary-slip");

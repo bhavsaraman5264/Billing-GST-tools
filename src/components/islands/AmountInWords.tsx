@@ -2,6 +2,7 @@ import { useComputed, useSignal } from "@preact/signals";
 import { formatInr, rupeesToPaise } from "../../lib/money";
 import { amountInWords } from "../../lib/words";
 import { Icon } from "./Icon";
+import * as I from "../icons";
 import { useCopy } from "./ui/use-copy";
 
 export const WORDS_KEYS = [
@@ -90,8 +91,8 @@ export default function AmountInWords({ messages: m }: { messages: Record<Key, s
                   disabled={!words}
                   onClick={() => copy(words, o.id)}
                 >
-                  <Icon name="copy" class="size-4" />
-                  {copied.value === o.id ? m["words.copied"] : m["words.copy"]}
+                  <Icon d={I.copy} class="size-4" />
+                  {copied === o.id ? m["words.copied"] : m["words.copy"]}
                 </button>
               </div>
               <p class="mt-2 text-lg leading-relaxed font-medium">{words || "—"}</p>

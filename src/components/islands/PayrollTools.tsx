@@ -1,8 +1,11 @@
 /** Rent receipt and salary slip tools (two islands in one small module). */
-import { useComputed, useSignal, useSignalEffect } from "@preact/signals";
-import { useEffect } from "preact/hooks";
+import { useComputed, useSignal, type Signal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
+import type { SaveState } from "../../lib/autosave";
+import { userMessage } from "../../lib/errors";
+import * as storage from "../../lib/storage";
 import { addMonths, daysInMonth } from "../../lib/gst/dates";
-import { todayIso, newId } from "../../lib/documents/defaults";
+import { newId, todayIso } from "../../lib/basics";
 import { formatBp, formatInr } from "../../lib/money";
 import {
   calcSalary,
@@ -29,42 +32,66 @@ import {
 import { fileToDataUrl } from "./document/image";
 import { downloadBlob, loadFonts } from "./document/pdf-actions";
 import { Icon } from "./Icon";
+import * as I from "../icons";
 import { DownloadButton } from "./DownloadButton";
+import type { SaveUi } from "./ui/save-keys";
+import { SaveFailedBanner, SaveStatus } from "./ui/SaveStatus";
+import { tidySoon, useAutosave } from "./ui/use-autosave";
 
 type L = Record<string, string>;
 interface Props {
   ui: L;
   locale: Locale;
+  saveUi: SaveUi;
+  /** The "Your data" page (backup, restore, free up space). */
+  dataHref: string;
 }
 
-function useStored<T>(key: string, initial: T) {
+/** Form data kept on the device (storage.ts) and autosaved; saved fields win over the defaults. */
+function useStored<T extends object>(
+  load: () => Partial<T> | null,
+  save: (value: T) => boolean,
+  initial: T,
+): [Signal<T>, Signal<SaveState>] {
   const s = useSignal<T>(initial);
+  const ready = useSignal(false);
+  const loaded = useRef<T | null>(null);
+  const saveState = useAutosave(s, save, (v) => !ready.value || v === loaded.current);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(`bt:v1:${key}`);
-      if (raw) s.value = { ...initial, ...JSON.parse(raw) };
-    } catch {
-      // ignore unreadable storage
-    }
+    const saved = load();
+    if (saved) s.value = { ...initial, ...saved };
+    loaded.current = s.value;
+    ready.value = true;
+    tidySoon();
   }, []);
-  useSignalEffect(() => {
-    const v = s.value;
-    try {
-      localStorage.setItem(`bt:v1:${key}`, JSON.stringify(v));
-    } catch {
-      // storage full or blocked: the tool still works for this visit
-    }
-  });
-  return s;
+  return [s, saveState];
+}
+
+function SaveLine({
+  state,
+  locale,
+  saveUi,
+  dataHref,
+}: {
+  state: SaveState;
+  locale: Locale;
+  saveUi: SaveUi;
+  dataHref: string;
+}) {
+  return state === "failed" ? (
+    <SaveFailedBanner message={userMessage("STO-01", locale)} ui={saveUi} dataHref={dataHref} />
+  ) : (
+    <SaveStatus state={state} ui={saveUi} dataHref={dataHref} />
+  );
 }
 
 // ---------------------------------------------------------------------------
 
-export function RentReceiptTool({ ui, locale }: Props) {
+export function RentReceiptTool({ ui, locale, saveUi, dataHref }: Props) {
   const now = todayIso();
   const fyStart =
     Number(now.slice(5, 7)) >= 4 ? Number(now.slice(0, 4)) : Number(now.slice(0, 4)) - 1;
-  const data = useStored<RentReceiptInput & { signature?: string }>("rent", {
+  const [data, saveState] = useStored<storage.RentDraft>(storage.loadRent, storage.saveRent, {
     tenant: "",
     landlord: "",
     landlordPan: "",
@@ -97,7 +124,7 @@ export function RentReceiptTool({ ui, locale }: Props) {
   return (
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
       <div class="space-y-4">
-        <Section title={ui.people!} icon={<Icon name="user" class="text-accent-text size-5" />}>
+        <Section title={ui.people!} icon={<Icon d={I.user} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             <Field label={ui.tenant!}>
               {(id) => <TextInput id={id} value={d.tenant} onValue={(v) => set({ tenant: v })} />}
@@ -145,7 +172,7 @@ export function RentReceiptTool({ ui, locale }: Props) {
             </Field>
           </div>
         </Section>
-        <Section title={ui.period!} icon={<Icon name="calendar" class="text-accent-text size-5" />}>
+        <Section title={ui.period!} icon={<Icon d={I.calendar} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-3">
             <Field label={ui.rent!}>
               {(id) => (
@@ -180,7 +207,7 @@ export function RentReceiptTool({ ui, locale }: Props) {
           </div>
           <div class="mt-3 flex flex-wrap items-center gap-3">
             <label class="btn-secondary cursor-pointer">
-              <Icon name="image" class="size-4" />
+              <Icon d={I.image} class="size-4" />
               {d.signature ? ui.signatureChange : ui.signature}
               <input
                 type="file"
@@ -215,6 +242,7 @@ export function RentReceiptTool({ ui, locale }: Props) {
           busyLabel={ui.working!}
           onClick={download}
         />
+        <SaveLine state={saveState.value} locale={locale} saveUi={saveUi} dataHref={dataHref} />
       </aside>
     </div>
   );
@@ -228,9 +256,9 @@ const defaultEarnings = (): PayLine[] => [
   { id: newId(), label: "Special allowance", amount: 1_000_000 },
 ];
 
-export function SalarySlipTool({ ui, locale }: Props) {
+export function SalarySlipTool({ ui, locale, saveUi, dataHref }: Props) {
   const now = todayIso();
-  const data = useStored<SalarySlipInput & { logo?: string }>("salary", {
+  const [data, saveState] = useStored<storage.SalaryDraft>(storage.loadSalary, storage.saveSalary, {
     employer: { name: "", address: "" },
     employee: {
       name: "",
@@ -285,7 +313,7 @@ export function SalarySlipTool({ ui, locale }: Props) {
             aria-label={ui.remove}
             onClick={() => set({ [key]: d[key].filter((_, j) => j !== i) })}
           >
-            <Icon name="trash" class="size-4" />
+            <Icon d={I.trash} class="size-4" />
           </button>
         </div>
       ))}
@@ -294,7 +322,7 @@ export function SalarySlipTool({ ui, locale }: Props) {
         class="btn-secondary w-full border-dashed"
         onClick={() => set({ [key]: [...d[key], { id: newId(), label: "", amount: 0 }] })}
       >
-        <Icon name="plus" class="size-4" />
+        <Icon d={I.plus} class="size-4" />
         {ui.addLine}
       </button>
     </div>
@@ -348,7 +376,7 @@ export function SalarySlipTool({ ui, locale }: Props) {
   return (
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-start">
       <div class="space-y-4">
-        <Section title={ui.employer!} icon={<Icon name="home" class="text-accent-text size-5" />}>
+        <Section title={ui.employer!} icon={<Icon d={I.home} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             <Field label={ui.employerName!}>
               {(id) => (
@@ -379,7 +407,7 @@ export function SalarySlipTool({ ui, locale }: Props) {
               )}
             </Field>
             <label class="btn-secondary w-fit cursor-pointer">
-              <Icon name="image" class="size-4" />
+              <Icon d={I.image} class="size-4" />
               {ui.logo}
               <input
                 type="file"
@@ -393,7 +421,7 @@ export function SalarySlipTool({ ui, locale }: Props) {
             </label>
           </div>
         </Section>
-        <Section title={ui.employee!} icon={<Icon name="idCard" class="text-accent-text size-5" />}>
+        <Section title={ui.employee!} icon={<Icon d={I.idCard} class="text-accent-text size-5" />}>
           <div class="grid gap-3 sm:grid-cols-2">
             {emp("name")}
             {emp("code")}
@@ -426,13 +454,13 @@ export function SalarySlipTool({ ui, locale }: Props) {
         <div class="grid gap-4 xl:grid-cols-2">
           <Section
             title={ui.earnings!}
-            icon={<Icon name="trendingUp" class="text-accent-text size-5" />}
+            icon={<Icon d={I.trendingUp} class="text-accent-text size-5" />}
           >
             {lines("earnings")}
           </Section>
           <Section
             title={ui.deductions!}
-            icon={<Icon name="fileMinus" class="text-accent-text size-5" />}
+            icon={<Icon d={I.fileMinus} class="text-accent-text size-5" />}
             aside={
               <button
                 type="button"
@@ -475,6 +503,7 @@ export function SalarySlipTool({ ui, locale }: Props) {
           busyLabel={ui.working!}
           onClick={download}
         />
+        <SaveLine state={saveState.value} locale={locale} saveUi={saveUi} dataHref={dataHref} />
       </aside>
     </div>
   );

@@ -1,0 +1,32 @@
+---
+/**
+ * Brand mark "Mohar": a round shop stamp with ₹, tilted like a hand-pressed stamp.
+ * Colours come from the theme tokens, so it follows light and dark mode. The same shape is in
+ * public/favicon.svg and favicon.ico. ₹ is the Noto Sans Bold outline, so no font is needed.
+ * Decorative: the site name always sits next to it (or on the link's aria-label).
+ */
+interface Props {
+  class?: string;
+}
+
+const { class: className = "size-9" } = Astro.props;
+---
+
+<svg viewBox="0 0 64 64" class={className} aria-hidden="true" focusable="false">
+  <g transform="rotate(-12 32 32)">
+    <circle cx="32" cy="32" r="30" class="fill-accent"></circle>
+    <circle
+      cx="32"
+      cy="32"
+      r="23.5"
+      fill="none"
+      stroke-width="2.4"
+      class="stroke-on-accent"
+    ></circle>
+    <path
+      class="fill-on-accent"
+      transform="translate(21.015 45.5) scale(0.038 -0.038)"
+      d="M245 0L65 314L65 388L125 388Q178 388 214 411.5Q250 435 260 477L65 477L65 551L259 551Q250 589 222 614.5Q194 640 144 640L65 640L65 714L516 714L516 640L359 640Q394 602 403 551L516 551L516 477L405 477Q395 403 348 361.5Q301 320 227 305L423 0Z"
+    ></path>
+  </g>
+</svg>

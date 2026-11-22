@@ -213,15 +213,22 @@ describe("Rent receipt", () => {
     expect(r.map((x) => x.no)).toEqual([1, 2, 3]);
   });
 
-  it("PAN needed only above ₹1 lakh a year; revenue stamp only for cash above ₹5,000", () => {
-    expect(rentWarnings({ ...base, monthlyRent: 833_300 })).toEqual([]); // ₹99,996 a year
-    expect(rentWarnings({ ...base, monthlyRent: 833_400 })).toEqual(["panRequired"]); // ₹1,00,008
-    expect(rentWarnings({ ...base, landlordPan: "abcde1234f" })).toEqual([]); // lower case accepted
-    expect(rentWarnings({ ...base, landlordPan: "ABC" })).toEqual(["panInvalid"]);
-    expect(rentWarnings({ ...base, paymentMode: "cash", monthlyRent: 500_000 })).toEqual([]);
-    expect(rentWarnings({ ...base, paymentMode: "cash", monthlyRent: 500_100 })).toEqual([
-      "revenueStamp",
-    ]);
+  it("PAN needed only above ₹1 lakh a year", () => {
+    const panOnly = (o: Partial<typeof base>) =>
+      rentWarnings({ ...base, ...o }).filter((w) => w !== "revenueStamp");
+    expect(panOnly({ monthlyRent: 833_300 })).toEqual([]); // ₹99,996 a year
+    expect(panOnly({ monthlyRent: 833_400 })).toEqual(["panRequired"]); // ₹1,00,008
+    expect(panOnly({ landlordPan: "abcde1234f" })).toEqual([]); // lower case accepted
+    expect(panOnly({ landlordPan: "ABC" })).toEqual(["panInvalid"]);
+  });
+
+  it("revenue stamp above ₹5,000 whatever the payment mode (Stamp Act, Art. 53)", () => {
+    for (const paymentMode of ["cash", "upi", "bank", "cheque"] as const) {
+      expect(rentWarnings({ ...base, paymentMode, monthlyRent: 500_000 })).toEqual([]);
+      expect(rentWarnings({ ...base, paymentMode, monthlyRent: 500_100 })).toEqual([
+        "revenueStamp",
+      ]);
+    }
   });
 });
 
@@ -284,9 +291,9 @@ describe("Salary slip", () => {
     expect(calcSalary(slip({ earnings: [] })).wageShareBp).toBe(0);
   });
 
-  it("PF: capped at ₹15,000 wages unless uncapped; ESI only up to ₹21,000 gross", () => {
+  it("PF: capped at ₹25,000 wages (from 17 Sep 2026) unless uncapped; ESI only up to ₹21,000 gross", () => {
     expect(pfEmployee(1_000_000)).toBe(120_000);
-    expect(pfEmployee(5_000_000)).toBe(180_000);
+    expect(pfEmployee(5_000_000)).toBe(300_000);
     expect(pfEmployee(5_000_000, false)).toBe(600_000);
     expect(esiEmployee(2_100_000)).toBe(15_800); // 157.5 → ₹158
     expect(esiEmployee(2_100_001)).toBe(0);

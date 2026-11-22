@@ -1,4 +1,4 @@
-import { useComputed, useSignal } from "@preact/signals";
+import { useState } from "preact/hooks";
 import { calcGst, GST_SLABS_BP, type GstMode } from "../../lib/gst/rates";
 import { formatBp, formatInr, percentToBp, rupeesToPaise, type Bp } from "../../lib/money";
 import { amountInWords, type Locale } from "../../lib/words";
@@ -43,61 +43,54 @@ const MAX_AMOUNT_PAISE = 1_000_000_000_000; // ₹1,000 crore
 const CUSTOM = -1;
 
 export default function GstCalculator({ locale, messages: m, initialMode = "exclusive" }: Props) {
-  const amountText = useSignal(initialMode === "inclusive" ? "1180" : "1000");
-  const slab = useSignal<Bp>(1800);
-  const customText = useSignal("12");
-  const mode = useSignal<GstMode>(initialMode);
-  const interState = useSignal(false);
+  const [amountText, setAmountText] = useState(initialMode === "inclusive" ? "1180" : "1000");
+  const [slab, setSlab] = useState<Bp>(1800);
+  const [customText, setCustomText] = useState("12");
+  const [mode, setMode] = useState<GstMode>(initialMode);
+  const [interState, setInterState] = useState(false);
   const { copied, copy } = useCopy();
 
-  const rateBp = useComputed<Bp | null>(() => {
-    if (slab.value !== CUSTOM) return slab.value;
-    const bp = percentToBp(customText.value);
-    return bp !== null && bp <= 10000 ? bp : null;
-  });
+  const customBp = percentToBp(customText);
+  const rateBp: Bp | null =
+    slab !== CUSTOM ? slab : customBp !== null && customBp <= 10000 ? customBp : null;
 
-  const amount = useComputed(() => {
-    if (amountText.value.trim() === "") return null;
-    const paise = rupeesToPaise(amountText.value);
-    return paise !== null && paise >= 0 && paise <= MAX_AMOUNT_PAISE ? paise : undefined;
-  });
+  const paise = amountText.trim() === "" ? null : rupeesToPaise(amountText);
+  // null: empty, undefined: not a valid amount.
+  const amount =
+    paise === null && amountText.trim() === ""
+      ? null
+      : paise !== null && paise >= 0 && paise <= MAX_AMOUNT_PAISE
+        ? paise
+        : undefined;
 
-  const result = useComputed(() =>
-    typeof amount.value === "number" && rateBp.value !== null
-      ? calcGst({
-          amount: amount.value,
-          rateBp: rateBp.value,
-          mode: mode.value,
-          interState: interState.value,
-        })
-      : null,
-  );
+  const result =
+    typeof amount === "number" && rateBp !== null
+      ? calcGst({ amount, rateBp, mode, interState })
+      : null;
 
-  const rows = useComputed(() => {
-    const r = result.value;
-    const rate = rateBp.value;
-    if (!r || rate === null) return [];
-    const half = formatBp(rate / 2);
-    return [
-      { label: m["gstCalc.base"], value: r.base },
-      ...(interState.value
-        ? [{ label: `${m["gstCalc.igst"]} @ ${formatBp(rate)}`, value: r.igst }]
-        : [
-            { label: `${m["gstCalc.cgst"]} @ ${half}`, value: r.cgst },
-            { label: `${m["gstCalc.sgst"]} @ ${half}`, value: r.sgst },
-          ]),
-      { label: m["gstCalc.tax"], value: r.tax },
-    ];
-  });
+  const half = rateBp === null ? "" : formatBp(rateBp / 2);
+  const rows =
+    result && rateBp !== null
+      ? [
+          { label: m["gstCalc.base"], value: result.base },
+          ...(interState
+            ? [{ label: `${m["gstCalc.igst"]} @ ${formatBp(rateBp)}`, value: result.igst }]
+            : [
+                { label: `${m["gstCalc.cgst"]} @ ${half}`, value: result.cgst },
+                { label: `${m["gstCalc.sgst"]} @ ${half}`, value: result.sgst },
+              ]),
+          { label: m["gstCalc.tax"], value: result.tax },
+        ]
+      : [];
 
-  const invalid = amount.value === undefined;
+  const invalid = amount === undefined;
 
   return (
     <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
       <form class="card space-y-6 p-4 sm:p-6" onSubmit={(e) => e.preventDefault()}>
         <div>
           <label for="gst-amount" class="field-label">
-            {mode.value === "inclusive" ? m["gstCalc.amountMrp"] : m["gstCalc.amount"]}
+            {mode === "inclusive" ? m["gstCalc.amountMrp"] : m["gstCalc.amount"]}
           </label>
           <div class="relative">
             <span class="text-muted pointer-events-none absolute inset-y-0 left-3 flex items-center text-lg">
@@ -109,8 +102,8 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
               inputMode="decimal"
               autoComplete="off"
               placeholder={m["gstCalc.amountPlaceholder"]}
-              value={amountText.value}
-              onInput={(e) => (amountText.value = e.currentTarget.value)}
+              value={amountText}
+              onInput={(e) => setAmountText(e.currentTarget.value)}
               aria-invalid={invalid}
               aria-describedby={invalid ? "gst-amount-error" : undefined}
               class="field h-14 pl-8 text-xl font-semibold tabular-nums"
@@ -127,32 +120,23 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
           <legend class="field-label">{m["gstCalc.rate"]}</legend>
           <div class="grid grid-cols-4 gap-2 sm:grid-cols-7">
             {GST_SLABS_BP.map((bp) => (
-              <Choice
-                key={bp}
-                name="gst-rate"
-                checked={slab.value === bp}
-                onSelect={() => (slab.value = bp)}
-              >
+              <Choice key={bp} name="gst-rate" checked={slab === bp} onSelect={() => setSlab(bp)}>
                 {formatBp(bp)}
               </Choice>
             ))}
-            <Choice
-              name="gst-rate"
-              checked={slab.value === CUSTOM}
-              onSelect={() => (slab.value = CUSTOM)}
-            >
+            <Choice name="gst-rate" checked={slab === CUSTOM} onSelect={() => setSlab(CUSTOM)}>
               {m["gstCalc.custom"]}
             </Choice>
           </div>
-          {slab.value === CUSTOM && (
+          {slab === CUSTOM && (
             <div class="relative mt-2 max-w-40">
               <input
                 type="text"
                 inputMode="decimal"
                 aria-label={m["gstCalc.rate"]}
-                value={customText.value}
-                onInput={(e) => (customText.value = e.currentTarget.value)}
-                aria-invalid={rateBp.value === null}
+                value={customText}
+                onInput={(e) => setCustomText(e.currentTarget.value)}
+                aria-invalid={rateBp === null}
                 class="field pr-8 tabular-nums"
               />
               <span class="text-muted pointer-events-none absolute inset-y-0 right-3 flex items-center">
@@ -169,8 +153,8 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
               <Choice
                 key={value}
                 name="gst-mode"
-                checked={mode.value === value}
-                onSelect={() => (mode.value = value)}
+                checked={mode === value}
+                onSelect={() => setMode(value)}
               >
                 {m[`gstCalc.mode.${value}`]}
               </Choice>
@@ -181,18 +165,10 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
         <fieldset>
           <legend class="field-label">{m["gstCalc.supply"]}</legend>
           <div class="grid gap-2 sm:grid-cols-2">
-            <Choice
-              name="gst-supply"
-              checked={!interState.value}
-              onSelect={() => (interState.value = false)}
-            >
+            <Choice name="gst-supply" checked={!interState} onSelect={() => setInterState(false)}>
               {m["gstCalc.supply.intra"]}
             </Choice>
-            <Choice
-              name="gst-supply"
-              checked={interState.value}
-              onSelect={() => (interState.value = true)}
-            >
+            <Choice name="gst-supply" checked={interState} onSelect={() => setInterState(true)}>
               {m["gstCalc.supply.inter"]}
             </Choice>
           </div>
@@ -201,7 +177,7 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
 
       <section aria-live="polite" class="card p-4 sm:p-6 lg:sticky lg:top-20">
         <dl class="divide-line divide-y">
-          {rows.value.map((row) => (
+          {rows.map((row) => (
             <div key={row.label} class="flex items-baseline justify-between gap-4 py-2.5">
               <dt class="text-muted">{row.label}</dt>
               <dd class="font-medium tabular-nums">{formatInr(row.value)}</dd>
@@ -211,20 +187,15 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
 
         <div class="bg-accent-soft mt-3 rounded-xl p-4">
           <p class="text-accent-soft-ink text-sm">
-            {mode.value === "inclusive" ? m["gstCalc.base"] : m["gstCalc.total"]}
+            {mode === "inclusive" ? m["gstCalc.base"] : m["gstCalc.total"]}
           </p>
           <p class="text-accent-text mt-1 text-3xl font-bold tabular-nums">
-            {formatInr(
-              (mode.value === "inclusive" ? result.value?.base : result.value?.total) ?? 0,
-            )}
+            {formatInr((mode === "inclusive" ? result?.base : result?.total) ?? 0)}
           </p>
-          {result.value && (
+          {result && (
             <p class="text-accent-soft-ink mt-2 text-sm leading-relaxed">
               <span class="sr-only">{m["gstCalc.inWords"]}: </span>
-              {amountInWords(
-                mode.value === "inclusive" ? result.value.base : result.value.total,
-                locale,
-              )}
+              {amountInWords(mode === "inclusive" ? result.base : result.total, locale)}
             </p>
           )}
         </div>
@@ -232,21 +203,21 @@ export default function GstCalculator({ locale, messages: m, initialMode = "excl
         <div class="mt-4 grid grid-cols-2 gap-2">
           <button
             type="button"
-            disabled={!result.value}
+            disabled={!result}
             onClick={() =>
-              result.value &&
+              result &&
               copy(
                 [
-                  ...rows.value.map((row) => `${row.label}: ${formatInr(row.value)}`),
-                  `${m["gstCalc.total"]}: ${formatInr(result.value.total)}`,
+                  ...rows.map((row) => `${row.label}: ${formatInr(row.value)}`),
+                  `${m["gstCalc.total"]}: ${formatInr(result.total)}`,
                 ].join("\n"),
               )
             }
             class="btn-primary"
           >
-            {copied.value ? m["gstCalc.copied"] : m["gstCalc.copy"]}
+            {copied ? m["gstCalc.copied"] : m["gstCalc.copy"]}
           </button>
-          <button type="button" onClick={() => (amountText.value = "")} class="btn-secondary">
+          <button type="button" onClick={() => setAmountText("")} class="btn-secondary">
             {m["gstCalc.reset"]}
           </button>
         </div>

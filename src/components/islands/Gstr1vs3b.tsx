@@ -4,6 +4,7 @@ import { compareReturns, parseCsv, type PeriodRow } from "../../lib/reconcile";
 import type { Locale } from "../../lib/words";
 import { MoneyInput } from "./document/fields";
 import { Icon } from "./Icon";
+import * as I from "../icons";
 import { useCopy } from "./ui/use-copy";
 
 interface Props {
@@ -156,8 +157,8 @@ export default function Gstr1vs3b({ ui, locale }: Props) {
           {total.value.tax !== 0 && `: ${formatInr(Math.abs(total.value.tax))}`}
         </p>
         <button type="button" class="btn-secondary" onClick={() => copy(summary())}>
-          <Icon name="copy" class="size-4" />
-          {copied.value ? ui.copied : ui.copySummary}
+          <Icon d={I.copy} class="size-4" />
+          {copied ? ui.copied : ui.copySummary}
         </button>
       </div>
     </div>

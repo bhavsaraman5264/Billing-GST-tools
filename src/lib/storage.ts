@@ -1,6 +1,10 @@
 /**
  * The only module that touches localStorage. Every call is wrapped so the app keeps working
  * in private mode, with storage blocked, or when the quota is full.
+ *
+ * Items are stored as "bt:v1:<name>" (every name is listed in saved-data.ts). Logos and signatures
+ * are stored once as "image:<id>" and items hold "img:<id>" references (stored-images.ts), so
+ * many drafts with the same logo stay small. Callers always see plain data URLs.
  */
 import * as v from "valibot";
 import { isStateCode, type StateCode } from "./gst/states";
@@ -12,17 +16,42 @@ import {
   type Party,
   type UpiDetails,
 } from "./documents/types";
-
 import type { HrLetterInput } from "./hr-letters";
+import type { RentReceiptInput, SalarySlipInput } from "./payroll";
+import {
+  IMAGE_FIELDS,
+  entryKind,
+  persistNeedsPrompt,
+  type BackupInfo,
+  type EntryKindName,
+} from "./saved-data";
+import {
+  IMAGE_REF_PREFIX,
+  hasInlineImages,
+  imageId,
+  isImageDataUrl,
+  packImages,
+  refsIn,
+  unpackImages,
+} from "./stored-images";
 import { logger } from "./log";
 
 const PREFIX = "bt:v1:";
 const log = logger("storage");
 
-function read(key: string): unknown {
+function readRaw(key: string): string | null {
   try {
-    const raw = localStorage.getItem(PREFIX + key);
-    return raw === null ? null : JSON.parse(raw);
+    return localStorage.getItem(PREFIX + key);
+  } catch {
+    return null;
+  }
+}
+
+function read(key: string): unknown {
+  const raw = readRaw(key);
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
   } catch {
     return null;
   }
@@ -45,6 +74,53 @@ function remove(key: string): void {
   } catch {
     // ignore
   }
+}
+
+/** Names of everything this site saved (without the prefix). */
+function savedNames(): string[] {
+  try {
+    const names: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(PREFIX)) names.push(key.slice(PREFIX.length));
+    }
+    return names;
+  } catch {
+    return [];
+  }
+}
+
+// ---------- Images (stored once, see stored-images.ts) ----------
+
+const imageName = (ref: string) => `image:${ref.slice(IMAGE_REF_PREFIX.length)}`;
+
+function lookupImage(ref: string): string | null {
+  const data = read(imageName(ref));
+  return isImageDataUrl(data) ? data : null;
+}
+
+/** Saves an image once and returns its reference; null when it could not be saved. */
+function storeImage(dataUrl: string): string | null {
+  const id = imageId(dataUrl);
+  // Same name but different content (a hash clash) gets a numbered name instead.
+  for (let n = 0; n < 5; n++) {
+    const ref = `${IMAGE_REF_PREFIX}${n ? `${id}-${n}` : id}`;
+    const existing = read(imageName(ref));
+    if (existing === dataUrl) return ref;
+    if (existing === null) return write(imageName(ref), dataUrl) ? ref : null;
+  }
+  return null;
+}
+
+/** Reads an item with its images put back. */
+function readItem(name: string, kind: EntryKindName): unknown {
+  return unpackImages(read(name), IMAGE_FIELDS[kind], lookupImage);
+}
+
+/** Saves an item, its images first. False when anything could not be saved. */
+function writeItem(name: string, kind: EntryKindName, value: object): boolean {
+  const packed = packImages(value, IMAGE_FIELDS[kind], storeImage);
+  return packed !== null && write(name, packed);
 }
 
 // ---------- Schemas (stored data may be old or edited by hand) ----------
@@ -121,15 +197,15 @@ const ProfileSchema = v.object({
   signatureDataUrl: v.optional(v.string()),
 });
 
-// ---------- Public API ----------
+// ---------- Documents ----------
 
 export function loadDraft(type: DocType): DocumentData | null {
-  const parsed = v.safeParse(DocumentSchema, read(`draft:${type}`));
+  const parsed = v.safeParse(DocumentSchema, readItem(`draft:${type}`, "draft"));
   return parsed.success && parsed.output.type === type ? (parsed.output as DocumentData) : null;
 }
 
 export function saveDraft(doc: DocumentData): boolean {
-  return write(`draft:${doc.type}`, doc);
+  return writeItem(`draft:${doc.type}`, "draft", doc);
 }
 
 export function clearDraft(type: DocType): void {
@@ -137,23 +213,27 @@ export function clearDraft(type: DocType): void {
 }
 
 export function loadProfile(): BusinessProfile | null {
-  const parsed = v.safeParse(ProfileSchema, read("profile"));
+  const parsed = v.safeParse(ProfileSchema, readItem("profile", "profile"));
   return parsed.success ? (parsed.output as BusinessProfile) : null;
 }
 
 export function saveProfile(profile: BusinessProfile): boolean {
-  return write("profile", profile);
+  return writeItem("profile", "profile", profile);
 }
+
+const isCount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 
 /** Last used sequence number for a type in a financial year (0 when none). */
 export function loadCounter(type: DocType, fy: string): number {
   const n = read(`counter:${type}:${fy}`);
-  return typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : 0;
+  return isCount(n) ? n : 0;
 }
 
 export function saveCounter(type: DocType, fy: string, value: number): boolean {
   return write(`counter:${type}:${fy}`, value);
 }
+
+// ---------- HR letter, salary slip, rent receipt ----------
 
 const PayLineSchema = v.object({
   id: v.string(),
@@ -192,19 +272,52 @@ const HrLetterSchema = v.object({
 export type HrLetterDraft = HrLetterInput & { logo?: string; signature?: string };
 
 export function loadHrLetter(): HrLetterDraft | null {
-  const parsed = v.safeParse(HrLetterSchema, read("hr-letter"));
+  const parsed = v.safeParse(HrLetterSchema, readItem("hr-letter", "hr-letter"));
   return parsed.success ? parsed.output : null;
 }
 
 export function saveHrLetter(draft: HrLetterDraft): boolean {
-  return write("hr-letter", draft);
+  return writeItem("hr-letter", "hr-letter", draft);
 }
+
+// The tools merge these over their defaults, so only the shape and the image fields are checked.
+const SalarySchema = v.looseObject({ logo: v.optional(v.string()) });
+const RentSchema = v.looseObject({ signature: v.optional(v.string()) });
+
+export type SalaryDraft = SalarySlipInput & { logo?: string };
+export type RentDraft = RentReceiptInput & { signature?: string };
+
+export function loadSalary(): Partial<SalaryDraft> | null {
+  const parsed = v.safeParse(SalarySchema, readItem("salary", "salary"));
+  return parsed.success ? (parsed.output as Partial<SalaryDraft>) : null;
+}
+
+export function saveSalary(draft: SalaryDraft): boolean {
+  return writeItem("salary", "salary", draft);
+}
+
+export function loadRent(): Partial<RentDraft> | null {
+  const parsed = v.safeParse(RentSchema, readItem("rent", "rent"));
+  return parsed.success ? (parsed.output as Partial<RentDraft>) : null;
+}
+
+export function saveRent(draft: RentDraft): boolean {
+  return writeItem("rent", "rent", draft);
+}
+
+// ---------- Preferences ----------
 
 export interface Prefs {
   paper?: string;
   copies?: number;
   docLocale?: "en" | "hi";
 }
+
+const PrefsSchema = v.object({
+  paper: v.optional(v.string()),
+  copies: v.optional(v.number()),
+  docLocale: v.optional(v.picklist(["en", "hi"])),
+});
 
 export function loadPrefs(): Prefs {
   const p = read("prefs");
@@ -213,4 +326,247 @@ export function loadPrefs(): Prefs {
 
 export function savePrefs(prefs: Prefs): boolean {
   return write("prefs", { ...loadPrefs(), ...prefs });
+}
+
+// ---------- Housekeeping ----------
+
+/**
+ * Safe to run any time (tools run it once per visit when idle):
+ * 1. Items saved before images were stored once get their images moved to the image store.
+ *    The image is saved first and the item only rewritten after that, so if anything fails
+ *    (e.g. storage full) the item simply stays as it was.
+ * 2. Images that no saved item mentions any more are deleted.
+ */
+export function tidy(): void {
+  for (const name of savedNames()) {
+    const kind = entryKind(name)?.kind;
+    if (!kind || !IMAGE_FIELDS[kind].length) continue;
+    const value = read(name);
+    if (!hasInlineImages(value, IMAGE_FIELDS[kind])) continue;
+    const packed = packImages(value as object, IMAGE_FIELDS[kind], storeImage);
+    if (packed) write(name, packed);
+  }
+  const used = new Set<string>();
+  const images: string[] = [];
+  for (const name of savedNames()) {
+    if (entryKind(name)?.kind === "image") images.push(name);
+    else for (const ref of refsIn(readRaw(name) ?? "")) used.add(imageName(ref));
+  }
+  for (const name of images) if (!used.has(name)) remove(name);
+}
+
+// ---------- What is saved (for the "Your data" page) ----------
+
+export interface SavedItem {
+  /** Name to delete it by ("image:*" / "counter:*" stand for all images / all counters). */
+  name: string;
+  kind: EntryKindName;
+  type?: DocType;
+  /** How many items it stands for (images, counters), else 1. */
+  count: number;
+  /** Space used, in characters (≈ bytes). */
+  chars: number;
+}
+
+/** Everything saved, biggest first. Images and invoice counters are grouped. */
+export function listSaved(): SavedItem[] {
+  const items: SavedItem[] = [];
+  const groups = new Map<"image" | "counter", SavedItem>();
+  for (const name of savedNames()) {
+    const kind = entryKind(name);
+    if (!kind) continue;
+    const chars = PREFIX.length + name.length + (readRaw(name)?.length ?? 0);
+    if (kind.kind === "image" || kind.kind === "counter") {
+      const group = groups.get(kind.kind) ?? {
+        name: `${kind.kind}:*`,
+        kind: kind.kind,
+        count: 0,
+        chars: 0,
+      };
+      group.count++;
+      group.chars += chars;
+      groups.set(kind.kind, group);
+    } else {
+      items.push({
+        name,
+        kind: kind.kind,
+        type: "type" in kind ? kind.type : undefined,
+        count: 1,
+        chars,
+      });
+    }
+  }
+  return [...items, ...groups.values()].sort((a, b) => b.chars - a.chars);
+}
+
+/** Total space this site uses on the device, in characters (≈ bytes). */
+export function usedChars(): number {
+  return savedNames().reduce(
+    (sum, name) => sum + PREFIX.length + name.length + (readRaw(name)?.length ?? 0),
+    0,
+  );
+}
+
+/**
+ * Deletes one saved item (by SavedItem.name). Invoice counters are never deleted one by one:
+ * starting a series again would repeat invoice numbers.
+ */
+export function deleteSaved(name: string): boolean {
+  if (name === "image:*") {
+    for (const n of savedNames()) if (entryKind(n)?.kind === "image") remove(n);
+  } else {
+    const kind = entryKind(name)?.kind;
+    if (!kind || kind === "counter" || kind === "image") return false;
+    remove(name);
+  }
+  tidy();
+  return true;
+}
+
+/** Deletes everything this site saved in this browser (the theme setting stays). */
+export function clearAll(): void {
+  for (const name of savedNames()) remove(name);
+}
+
+// ---------- Backup and restore ----------
+
+/** Every saved item a backup carries, exactly as stored (images once, notes about the device left out). */
+export function exportData(): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const name of savedNames()) {
+    if (!entryKind(name)) continue;
+    const value = read(name);
+    if (value !== null) out[name] = value;
+  }
+  return out;
+}
+
+export interface RestoreResult {
+  restored: number;
+  /** Unknown or broken items that were left out. */
+  skipped: number;
+  /** Items that could not be written (storage full). */
+  failed: number;
+}
+
+/** Checks one backed-up item like a normal load would; undefined means skip it. */
+function cleanItem(name: string, value: unknown): unknown {
+  const kind = entryKind(name);
+  if (!kind) return undefined;
+  switch (kind.kind) {
+    case "image":
+      return isImageDataUrl(value) ? value : undefined;
+    case "draft": {
+      const doc = v.safeParse(DocumentSchema, value);
+      return doc.success && doc.output.type === kind.type ? doc.output : undefined;
+    }
+    case "profile": {
+      const profile = v.safeParse(ProfileSchema, value);
+      return profile.success ? profile.output : undefined;
+    }
+    case "hr-letter": {
+      const letter = v.safeParse(HrLetterSchema, value);
+      return letter.success ? letter.output : undefined;
+    }
+    case "salary": {
+      const salary = v.safeParse(SalarySchema, value);
+      return salary.success ? salary.output : undefined;
+    }
+    case "rent": {
+      const rent = v.safeParse(RentSchema, value);
+      return rent.success ? rent.output : undefined;
+    }
+    case "prefs": {
+      const prefs = v.safeParse(PrefsSchema, value);
+      return prefs.success ? { ...loadPrefs(), ...prefs.output } : undefined;
+    }
+    case "counter":
+      // Never move a series back: an old backup must not make an invoice number repeat.
+      return isCount(value) ? Math.max(value, loadCounter(kind.type, kind.fy)) : undefined;
+  }
+}
+
+/**
+ * Puts a backup's items back on this device, replacing items with the same name. Each item is
+ * checked first, so a broken or unknown one is skipped instead of overwriting good data.
+ */
+export function importData(entries: Record<string, unknown>): RestoreResult {
+  const result: RestoreResult = { restored: 0, skipped: 0, failed: 0 };
+  // Images first, so no item is ever saved pointing at an image that isn't there yet.
+  const names = Object.keys(entries).sort(
+    (a, b) => Number(b.startsWith("image:")) - Number(a.startsWith("image:")),
+  );
+  for (const name of names) {
+    const clean = cleanItem(name, entries[name]);
+    if (clean === undefined) result.skipped++;
+    else if (write(name, clean)) result.restored++;
+    else result.failed++;
+  }
+  tidy();
+  return result;
+}
+
+// ---------- Backup reminder notes (about this device; never in a backup) ----------
+
+const META_LAST_BACKUP = "meta:last-backup";
+const META_SINCE = "meta:since";
+const META_SNOOZED = "meta:backup-snoozed";
+
+const readTime = (name: string) => {
+  const t = read(name);
+  return typeof t === "string" ? t : undefined;
+};
+
+export function loadBackupInfo(): BackupInfo {
+  return {
+    lastBackupAt: readTime(META_LAST_BACKUP),
+    since: readTime(META_SINCE),
+    snoozedAt: readTime(META_SNOOZED),
+  };
+}
+
+export function markBackedUp(now: Date): void {
+  write(META_LAST_BACKUP, now.toISOString());
+}
+
+/** Notes when business details were first saved here (kept if already set). */
+export function markDataSince(now: Date): void {
+  if (!readTime(META_SINCE)) write(META_SINCE, now.toISOString());
+}
+
+export function snoozeBackupReminder(now: Date): void {
+  write(META_SNOOZED, now.toISOString());
+}
+
+// ---------- Keeping the data (persistent storage) ----------
+
+type StorageApi = Pick<StorageManager, "persist" | "persisted">;
+const storageApi = (): StorageApi | undefined =>
+  (globalThis.navigator as (Navigator & { storage?: StorageApi }) | undefined)?.storage;
+
+/** Whether the browser promised not to clear this site's data on its own (null: can't tell). */
+export async function isDataKept(): Promise<boolean | null> {
+  try {
+    const api = storageApi();
+    return api?.persisted ? await api.persisted() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Asks the browser to keep this site's data even when the device is low on space. With
+ * `quiet`, browsers that would show a prompt (Firefox) are not asked: the site shows no popups.
+ * Returns the browser's answer, or null when it was not asked or can't do this.
+ */
+export async function keepData(quiet: boolean): Promise<boolean | null> {
+  try {
+    const api = storageApi();
+    if (!api?.persist || !api.persisted) return null;
+    if (await api.persisted()) return true;
+    if (quiet && persistNeedsPrompt(globalThis.navigator.userAgent)) return null;
+    return await api.persist();
+  } catch {
+    return null;
+  }
 }

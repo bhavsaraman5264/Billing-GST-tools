@@ -7,7 +7,7 @@ import type { Locale } from "../lib/words";
  * Tool names/descriptions are content, so they live here in both languages (not in i18n/*.json).
  */
 
-export type CategoryId = "documents" | "gst" | "hr";
+export type CategoryId = "documents" | "gst" | "business" | "hr";
 export type Priority = "L" | "P2" | "P3";
 
 type Text = Record<Locale, string>;
@@ -58,6 +58,17 @@ export const CATEGORIES: readonly Category[] = [
     description: {
       en: "GST 2.0 calculators, GSTIN checks, HSN rates, due dates and compliance checkers.",
       hi: "GST 2.0 कैलकुलेटर, GSTIN जाँच, HSN दरें, ड्यू डेट और कंप्लायंस चेकर।",
+    },
+  },
+  {
+    id: "business",
+    path: "/business-calculators",
+    icon: "calculator",
+    name: { en: "Business calculators", hi: "बिज़नेस कैलकुलेटर" },
+    short: { en: "Business", hi: "बिज़नेस" },
+    description: {
+      en: "UPI payment QR, profit margin, markup, discount, loan EMI, break-even and depreciation calculators for shops and small businesses.",
+      hi: "दुकान और छोटे व्यापार के लिए UPI पेमेंट QR, प्रॉफ़िट मार्जिन, मार्कअप, डिस्काउंट, लोन EMI, ब्रेक-ईवन और डेप्रिसिएशन कैलकुलेटर।",
     },
   },
   {
@@ -530,6 +541,106 @@ export const TOOLS: readonly Tool[] = [
     keywords: "gstr2b itc purchase match",
   },
 
+  // ---------- Business calculators ----------
+  {
+    id: "upi-qr",
+    path: "/upi-qr-code-generator",
+    category: "business",
+    icon: "qr",
+    priority: "P2",
+    live: true,
+    name: { en: "UPI QR Code Generator", hi: "UPI QR कोड जनरेटर" },
+    description: {
+      en: "Payment QR for your UPI ID, with a fixed amount if you like. Download or print a Scan & Pay card.",
+      hi: "अपनी UPI ID का पेमेंट QR, चाहें तो तय रकम के साथ। Scan & Pay कार्ड डाउनलोड या प्रिंट करें।",
+    },
+    keywords: "upi qr code generator payment qr scan and pay bhim phonepe gpay paytm qr banaye",
+  },
+  {
+    id: "profit-margin",
+    path: "/profit-margin-calculator",
+    category: "business",
+    icon: "trendingUp",
+    priority: "P2",
+    live: true,
+    name: { en: "Profit Margin Calculator", hi: "प्रॉफ़िट मार्जिन कैलकुलेटर" },
+    description: {
+      en: "Profit, margin and markup from cost and selling price, or the price for the margin you want.",
+      hi: "लागत और बिक्री मूल्य से मुनाफ़ा, मार्जिन और मार्कअप, या चाहे गए मार्जिन के लिए कीमत।",
+    },
+    keywords: "profit margin calculator munafa margin percentage selling price cost price labh",
+  },
+  {
+    id: "markup",
+    path: "/markup-calculator",
+    category: "business",
+    icon: "tag",
+    priority: "P2",
+    live: true,
+    name: { en: "Markup Calculator", hi: "मार्कअप कैलकुलेटर" },
+    description: {
+      en: "Add a markup % to your cost to get the selling price, with GST, and see the real margin.",
+      hi: "लागत पर मार्कअप % जोड़कर बिक्री मूल्य निकालें, GST के साथ, और असली मार्जिन देखें।",
+    },
+    keywords: "markup calculator markup percentage cost plus pricing selling price",
+  },
+  {
+    id: "discount",
+    path: "/discount-calculator",
+    category: "business",
+    icon: "percent",
+    priority: "P2",
+    live: true,
+    name: { en: "Discount Calculator", hi: "डिस्काउंट कैलकुलेटर" },
+    description: {
+      en: "Price after a discount, including double discounts like 10+5%, or the discount % between two prices.",
+      hi: "डिस्काउंट के बाद कीमत, 10+5% जैसे डबल डिस्काउंट के साथ, या दो कीमतों के बीच डिस्काउंट %।",
+    },
+    keywords: "discount calculator chhoot price after discount percentage off sale mrp",
+  },
+  {
+    id: "emi",
+    path: "/emi-calculator",
+    category: "business",
+    icon: "banknote",
+    priority: "P2",
+    live: true,
+    name: { en: "EMI Calculator", hi: "EMI कैलकुलेटर" },
+    description: {
+      en: "Monthly EMI, total interest and a month-by-month schedule for business, home or personal loans.",
+      hi: "बिज़नेस, होम या पर्सनल लोन की मासिक EMI, कुल ब्याज और महीने-दर-महीने शेड्यूल।",
+    },
+    keywords: "emi calculator business loan home loan personal loan kist byaj interest schedule",
+  },
+  {
+    id: "break-even",
+    path: "/break-even-calculator",
+    category: "business",
+    icon: "compare",
+    priority: "P2",
+    live: true,
+    name: { en: "Break-even Calculator", hi: "ब्रेक-ईवन कैलकुलेटर" },
+    description: {
+      en: "How many units or how much sales cover your fixed costs, and what you need for a profit target.",
+      hi: "कितनी यूनिट या कितनी बिक्री से आपकी फ़िक्स्ड लागत निकलेगी, और मुनाफ़े के लक्ष्य के लिए कितनी चाहिए।",
+    },
+    keywords: "break even calculator no profit no loss units contribution margin fixed cost",
+  },
+  {
+    id: "depreciation",
+    path: "/depreciation-calculator",
+    category: "business",
+    icon: "trendingDown",
+    priority: "P2",
+    live: true,
+    name: { en: "Depreciation Calculator", hi: "डेप्रिसिएशन कैलकुलेटर" },
+    description: {
+      en: "Straight-line and written-down value depreciation, year by year, with Income-tax rates.",
+      hi: "स्ट्रेट-लाइन और WDV डेप्रिसिएशन (मूल्यह्रास), साल-दर-साल, इनकम टैक्स दरों के साथ।",
+    },
+    keywords: "depreciation calculator slm wdv income tax rates mulyahras asset",
+  },
+
   // ---------- C. HR & payroll ----------
   {
     id: "salary-slip",
@@ -614,6 +725,49 @@ export const TOOLS: readonly Tool[] = [
       hi: "बैंक लोन, वीज़ा और किराये के लिए वेतन का प्रमाण।",
     },
     keywords: "salary certificate income proof loan vetan praman patra वेतन प्रमाण पत्र",
+  },
+  {
+    id: "ctc-in-hand",
+    path: "/ctc-to-in-hand-salary-calculator",
+    category: "hr",
+    icon: "wallet",
+    priority: "P2",
+    live: true,
+    name: { en: "CTC to In-hand Salary Calculator", hi: "CTC से इन-हैंड सैलरी कैलकुलेटर" },
+    description: {
+      en: "Monthly take-home from CTC: basic, HRA, PF, ESI, professional tax and new-regime income tax.",
+      hi: "CTC से हर महीने की इन-हैंड सैलरी: बेसिक, HRA, PF, ESI, प्रोफ़ेशनल टैक्स और नई रिजीम का इनकम टैक्स।",
+    },
+    keywords:
+      "ctc to in hand salary calculator take home salary breakup new tax regime labour code tankhwah",
+  },
+  {
+    id: "gratuity",
+    path: "/gratuity-calculator",
+    category: "hr",
+    icon: "hourglass",
+    priority: "P2",
+    live: true,
+    name: { en: "Gratuity Calculator", hi: "ग्रेच्युटी कैलकुलेटर" },
+    description: {
+      en: "Gratuity under the new labour codes: 15/26 formula, 5-year and 1-year (fixed-term) rules, ₹20 lakh limit.",
+      hi: "नए लेबर कोड के तहत ग्रेच्युटी: 15/26 फ़ॉर्मूला, 5 साल और 1 साल (फ़िक्स्ड-टर्म) नियम, ₹20 लाख सीमा।",
+    },
+    keywords: "gratuity calculator 15/26 formula fixed term employee labour code 5 years",
+  },
+  {
+    id: "pf",
+    path: "/pf-calculator",
+    category: "hr",
+    icon: "shieldCheck",
+    priority: "P2",
+    live: true,
+    name: { en: "PF Calculator", hi: "PF कैलकुलेटर" },
+    description: {
+      en: "EPF contributions on the ₹25,000 wage ceiling, employer EPF and pension split, and your balance at retirement.",
+      hi: "₹25,000 वेतन सीमा पर EPF योगदान, नियोक्ता का EPF और पेंशन हिस्सा, और रिटायरमेंट तक आपका बैलेंस।",
+    },
+    keywords: "pf calculator epf eps employer contribution provident fund retirement corpus 25000",
   },
 ];
 

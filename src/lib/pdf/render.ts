@@ -41,8 +41,8 @@ export interface RenderInput {
 export const INK = rgb(0.07, 0.09, 0.15);
 export const MUTED = rgb(0.36, 0.4, 0.47);
 export const LINE = rgb(0.82, 0.84, 0.88);
-export const ACCENT = rgb(0.12, 0.34, 0.84);
-export const HEAD_BG = rgb(0.93, 0.95, 1);
+export const ACCENT = rgb(0.749, 0.247, 0.043); // #bf3f0b, same as --c-accent (light)
+export const HEAD_BG = rgb(1, 0.941, 0.898); // #fff0e5, --c-accent-soft (light)
 const WHITE = rgb(1, 1, 1);
 
 const MM = 72 / 25.4;

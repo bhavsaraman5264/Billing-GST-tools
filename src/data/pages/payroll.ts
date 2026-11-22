@@ -31,7 +31,11 @@ export const PAYROLL_PAGES: Record<string, Record<Locale, CompliancePage>> = {
           },
           {
             q: "Is a revenue stamp needed?",
-            a: "A revenue stamp is traditionally used on cash receipts above ₹5,000. For rent paid by UPI or bank transfer it is usually not needed. The receipt shows a stamp box for cash payments above ₹5,000.",
+            a: "Under the Indian Stamp Act, a receipt for more than ₹5,000 needs a ₹1 revenue stamp, signed across by the landlord. The rule depends on the amount, not on how you paid, so it applies to UPI and bank payments too. The PDF shows a stamp box on every receipt above ₹5,000.",
+          },
+          {
+            q: "Which form do I give my employer with these receipts?",
+            a: "Form 124. Under the Income-tax Act, 2025 it replaced Form 12BB from the tax year 2026-27. Attach these receipts with it.",
           },
         ],
       },
@@ -55,7 +59,7 @@ export const PAYROLL_PAGES: Record<string, Record<Locale, CompliancePage>> = {
         summary: "Total rent",
         panRequired: "PAN is needed when yearly rent is above ₹1,00,000.",
         panInvalid: "PAN should look like ABCDE1234F.",
-        stamp: "Cash above ₹5,000: the PDF has a box for a revenue stamp.",
+        stamp: "Rent above ₹5,000: each receipt has a box for a ₹1 revenue stamp.",
         download: "Download receipts (PDF)",
         working: "Making PDF…",
       },
@@ -88,7 +92,11 @@ export const PAYROLL_PAGES: Record<string, Record<Locale, CompliancePage>> = {
           },
           {
             q: "क्या रेवेन्यू स्टांप ज़रूरी है?",
-            a: "₹5,000 से ज़्यादा की नकद रसीद पर रेवेन्यू स्टांप लगाने का चलन है। UPI या बैंक से दिए किराये पर आम तौर पर ज़रूरत नहीं। ₹5,000 से ज़्यादा नकद पर रसीद में स्टांप का बॉक्स आता है।",
+            a: "इंडियन स्टांप एक्ट के अनुसार ₹5,000 से ज़्यादा की रसीद पर ₹1 का रेवेन्यू स्टांप लगता है, जिस पर मकान मालिक हस्ताक्षर करता है। यह नियम राशि पर है, भुगतान के तरीके पर नहीं, इसलिए UPI और बैंक से दिए किराये पर भी लागू है। ₹5,000 से ज़्यादा की हर रसीद में PDF स्टांप का बॉक्स दिखाता है।",
+          },
+          {
+            q: "इन रसीदों के साथ ऑफ़िस में कौन सा फ़ॉर्म देना है?",
+            a: "फ़ॉर्म 124। इनकम-टैक्स एक्ट, 2025 में टैक्स वर्ष 2026-27 से इसने फ़ॉर्म 12BB की जगह ली है। ये रसीदें उसके साथ लगाएँ।",
           },
         ],
       },
@@ -112,7 +120,7 @@ export const PAYROLL_PAGES: Record<string, Record<Locale, CompliancePage>> = {
         summary: "कुल किराया",
         panRequired: "सालाना किराया ₹1,00,000 से ज़्यादा हो तो PAN ज़रूरी है।",
         panInvalid: "PAN ABCDE1234F जैसा होना चाहिए।",
-        stamp: "₹5,000 से ज़्यादा नकद: PDF में रेवेन्यू स्टांप का बॉक्स है।",
+        stamp: "₹5,000 से ज़्यादा किराया: हर रसीद में ₹1 के रेवेन्यू स्टांप का बॉक्स है।",
         download: "रसीदें डाउनलोड करें (PDF)",
         working: "PDF बन रहा है…",
       },
@@ -133,8 +141,9 @@ export const PAYROLL_PAGES: Record<string, Record<Locale, CompliancePage>> = {
         ],
         glance: { input: "Employer, employee, earnings, deductions", output: "PDF salary slip" },
         limitations: [
-          "PF is worked out at 12% of basic + DA on wages up to ₹15,000, and ESI at 0.75% when gross is up to ₹21,000. Check your company's actual policy.",
+          "PF is worked out at 12% of basic + DA on wages up to ₹25,000 (the ceiling from 17 September 2026), and ESI at 0.75% when gross is up to ₹21,000. Check your company's actual policy.",
           "Professional tax and TDS differ by state and by employee. Enter them yourself.",
+          "Make slips only with true details. A false salary slip can be a criminal offence.",
         ],
         faq: [
           {
@@ -194,8 +203,9 @@ export const PAYROLL_PAGES: Record<string, Record<Locale, CompliancePage>> = {
         ],
         glance: { input: "कंपनी, कर्मचारी, कमाई, कटौती", output: "PDF सैलरी स्लिप" },
         limitations: [
-          "PF ₹15,000 तक के वेतन पर बेसिक + DA का 12%, और ESI कुल ₹21,000 तक होने पर 0.75% निकाला जाता है। अपनी कंपनी की असली नीति जाँचें।",
+          "PF ₹25,000 (17 सितंबर 2026 से लागू सीमा) तक के वेतन पर बेसिक + DA का 12%, और ESI कुल ₹21,000 तक होने पर 0.75% निकाला जाता है। अपनी कंपनी की असली नीति जाँचें।",
           "प्रोफ़ेशनल टैक्स और TDS राज्य और कर्मचारी के हिसाब से अलग हैं। इन्हें खुद लिखें।",
+          "स्लिप केवल सही जानकारी के साथ बनाएँ। झूठी सैलरी स्लिप आपराधिक अपराध हो सकती है।",
         ],
         faq: [
           {

@@ -1,8 +1,9 @@
-import { useComputed, useSignal } from "@preact/signals";
+import { useMemo, useState } from "preact/hooks";
 import { HSN_ITEMS, searchHsn } from "../../data/hsn";
 import { formatBp } from "../../lib/money";
 import type { Locale } from "../../lib/words";
 import { Icon } from "./Icon";
+import * as I from "../icons";
 import { Choice } from "./ui/Choice";
 import { useCopy } from "./ui/use-copy";
 
@@ -16,18 +17,17 @@ interface Props {
 type Filter = "all" | "down" | "up";
 
 export default function HsnFinder({ ui, locale, compare = false }: Props) {
-  const q = useSignal("");
-  const filter = useSignal<Filter>(compare ? "down" : "all");
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<Filter>(compare ? "down" : "all");
   const { copied, copy } = useCopy();
 
-  const results = useComputed(() =>
-    searchHsn(q.value, HSN_ITEMS).filter((it) =>
-      filter.value === "all"
-        ? true
-        : filter.value === "down"
-          ? it.newBp < it.oldBp
-          : it.newBp > it.oldBp,
-    ),
+  // Searching the whole HSN list: only redone when the query or the filter changes.
+  const results = useMemo(
+    () =>
+      searchHsn(q, HSN_ITEMS).filter((it) =>
+        filter === "all" ? true : filter === "down" ? it.newBp < it.oldBp : it.newBp > it.oldBp,
+      ),
+    [q, filter],
   );
 
   return (
@@ -38,14 +38,14 @@ export default function HsnFinder({ ui, locale, compare = false }: Props) {
         </label>
         <div class="relative">
           <Icon
-            name="search"
+            d={I.search}
             class="text-muted pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2"
           />
           <input
             id="hsn-q"
             type="search"
-            value={q.value}
-            onInput={(e) => (q.value = e.currentTarget.value)}
+            value={q}
+            onInput={(e) => setQ(e.currentTarget.value)}
             placeholder={ui.placeholder}
             autoComplete="off"
             class="field h-12 pl-10 text-base"
@@ -57,8 +57,8 @@ export default function HsnFinder({ ui, locale, compare = false }: Props) {
               <Choice
                 key={f}
                 name="hsn-filter"
-                checked={filter.value === f}
-                onSelect={() => (filter.value = f)}
+                checked={filter === f}
+                onSelect={() => setFilter(f)}
               >
                 {ui[f === "all" ? "filterAll" : f === "down" ? "filterDown" : "filterUp"]}
               </Choice>
@@ -66,15 +66,15 @@ export default function HsnFinder({ ui, locale, compare = false }: Props) {
           </div>
         )}
         <p class="text-muted mt-2 text-xs">
-          {results.value.length} {ui.count}
+          {results.length} {ui.count}
         </p>
       </div>
 
-      {results.value.length === 0 ? (
+      {results.length === 0 ? (
         <p class="card text-muted p-6 text-center">{ui.empty}</p>
       ) : (
         <ul class="card divide-line divide-y overflow-hidden">
-          {results.value.map((it, i) => {
+          {results.map((it, i) => {
             const change = it.newBp - it.oldBp;
             const key = `${it.code}-${i}`;
             return (
@@ -85,7 +85,7 @@ export default function HsnFinder({ ui, locale, compare = false }: Props) {
                   class="hover:bg-surface-2 flex w-full items-center gap-3 px-4 py-3 text-left transition"
                 >
                   <span class="bg-accent-soft text-accent-soft-ink w-20 shrink-0 rounded-lg py-1 text-center font-mono text-sm font-semibold">
-                    {copied.value === key ? "✓" : it.code}
+                    {copied === key ? "✓" : it.code}
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block font-medium">{it[locale]}</span>

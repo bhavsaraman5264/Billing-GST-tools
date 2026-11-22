@@ -1,11 +1,10 @@
-import type { IconName } from "../icons";
-
 export interface SearchItem {
   id: string;
   name: string;
   description: string;
   href: string;
-  icon: IconName;
+  /** SVG path data of the tool's icon (sent in the index so the palette needs no icon set). */
+  icon: string;
   live: boolean;
   category: string;
   /** Lowercased text to match against (both languages + keywords). */

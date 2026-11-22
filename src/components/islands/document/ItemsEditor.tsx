@@ -5,6 +5,7 @@ import type { LineItem } from "../../../lib/documents/types";
 import { GST_SLABS_BP } from "../../../lib/gst/rates";
 import { formatBp, formatInr, percentToBp } from "../../../lib/money";
 import { Icon } from "../Icon";
+import * as I from "../../icons";
 import { MoneyInput, NumberInput, Select, TextInput } from "./fields";
 import type { Msg } from "./messages";
 
@@ -123,7 +124,7 @@ export function ItemsEditor({
                   title={m("docui.field.removeItem")}
                   class="btn-ghost text-muted hover:text-bad size-10 shrink-0 px-0"
                 >
-                  <Icon name="trash" class="size-4" />
+                  <Icon d={I.trash} class="size-4" />
                 </button>
               </div>
 
@@ -238,7 +239,7 @@ export function ItemsEditor({
       </ol>
 
       <button type="button" onClick={add} class="btn-secondary mt-3 w-full border-dashed">
-        <Icon name="plus" class="size-4" />
+        <Icon d={I.plus} class="size-4" />
         {m("docui.field.addItem")}
       </button>
     </div>

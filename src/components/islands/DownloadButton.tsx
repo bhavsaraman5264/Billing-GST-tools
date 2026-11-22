@@ -5,6 +5,7 @@ import { logger } from "../../lib/log";
 import type { Locale } from "../../lib/words";
 import { loadFonts } from "./document/pdf-actions";
 import { Icon } from "./Icon";
+import * as I from "../icons";
 
 const log = logger("payroll");
 
@@ -44,7 +45,7 @@ export function DownloadButton({
           }
         }}
       >
-        <Icon name="download" class="size-4" />
+        <Icon d={I.download} class="size-4" />
         {busy.value ? busyLabel : label}
       </button>
       {failure.value && (

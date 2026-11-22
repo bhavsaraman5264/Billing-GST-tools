@@ -1,13 +1,15 @@
-import { ICONS, type IconName } from "../icons";
-
 interface Props {
-  name: IconName;
+  /** Path data of one icon: `import * as I from "../icons"` then `d={I.download}`. */
+  d: string;
   class?: string;
   label?: string;
 }
 
-/** Preact twin of Icon.astro for use inside islands. */
-export function Icon({ name, class: className = "size-5", label }: Props) {
+/**
+ * Preact twin of Icon.astro for use inside islands. It takes the path itself (not a name), so
+ * each island bundles only the icons it shows instead of the whole set.
+ */
+export function Icon({ d, class: className = "size-5", label }: Props) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -22,7 +24,7 @@ export function Icon({ name, class: className = "size-5", label }: Props) {
       aria-hidden={label ? undefined : true}
       focusable="false"
     >
-      <path d={ICONS[name]} />
+      <path d={d} />
     </svg>
   );
 }
