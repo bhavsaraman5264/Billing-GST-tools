@@ -1,10 +1,19 @@
 /** Site-wide settings that are not translations. */
 
-export const FEEDBACK = {
-  endpoint: "https://api.web3forms.com/submit",
+/**
+ * Our own server (Cloudflare Worker, D:\GSTIN-Project-server): its https://….workers.dev address,
+ * no trailing slash. Not a secret: it holds no key. Fill it in after the first deploy.
+ */
+const SERVER_URL = "https://billing-tools.docvue.workers.dev";
+
+export const SERVER = {
   /**
-   * Public Web3Forms access key (safe to ship: it only lets people send you email).
-   * Get one free at web3forms.com, then set PUBLIC_WEB3FORMS_KEY in .env and in Vercel.
+   * Takes the feedback form (`/report`, mailed to support) and the anonymous daily usage count
+   * (`/usage`). PUBLIC_SERVER_URL overrides it (tests point it at a mock). Empty: the feedback
+   * form shows FB-01 and no count is sent.
    */
-  accessKey: (import.meta.env.PUBLIC_WEB3FORMS_KEY as string | undefined) ?? "",
+  url: ((import.meta.env.PUBLIC_SERVER_URL as string | undefined) || SERVER_URL).replace(
+    /\/+$/,
+    "",
+  ),
 } as const;

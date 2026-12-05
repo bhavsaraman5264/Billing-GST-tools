@@ -13,19 +13,21 @@ Node 26 (`.nvmrc`).
 
 ## Commands
 
-| Command                         | What it does                                                                                        |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `npm run dev`                   | Dev server                                                                                          |
-| `npm test`                      | Unit tests (Vitest)                                                                                 |
-| `npm run check`                 | Type check (`astro check`)                                                                          |
-| `npm run build`                 | Type check + static build to `dist/`                                                                |
-| `npm run format`                | Prettier                                                                                            |
-| `npm run ci`                    | format check + tests + build + JS budget (run before a PR)                                          |
-| `npm run budget`                | Up-front JS per page vs budgets (after `npm run build`; `--report` lists every page)                |
-| `npm run test:e2e`              | Uses every tool in a real browser (needs `npm run dev` running)                                     |
-| `node scripts/e2e-storage.mjs`  | Saving on the device: close-tab save, failed save, backup → clear → restore, old-format migration   |
-| `node scripts/e2e-feedback.mjs` | Feedback form flow with Web3Forms mocked (dev server started with `PUBLIC_WEB3FORMS_KEY=test-key`)  |
-| `npm run audit`                 | All pages × 3 widths: JS errors, overflow, broken links, labels (needs `astro preview --port 4322`) |
+| Command                         | What it does                                                                                                |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `npm run dev`                   | Dev server                                                                                                  |
+| `npm test`                      | Unit tests (Vitest)                                                                                         |
+| `npm run check`                 | Type check (`astro check`)                                                                                  |
+| `npm run build`                 | Type check + static build to `dist/`                                                                        |
+| `npm run format`                | Prettier                                                                                                    |
+| `npm run ci`                    | format check + tests + build + JS budget (run before a PR)                                                  |
+| `npm run budget`                | Up-front JS per page vs budgets (after `npm run build`; `--report` lists every page)                        |
+| `npm run test:e2e`              | Uses every tool in a real browser (needs `npm run dev` running)                                             |
+| `node scripts/e2e-storage.mjs`  | Saving on the device: close-tab save, failed save, backup → clear → restore, old-format migration           |
+| `node scripts/e2e-feedback.mjs` | Feedback form flow with our server mocked (dev server started with `PUBLIC_SERVER_URL=https://server.test`) |
+| `npm run audit`                 | All pages × 3 widths: JS errors, overflow, broken links, labels (needs `astro preview --port 4322`)         |
+| `npm run build:app`             | Phone app build (`dist-app/`) + copy into `mobile/android` (see `mobile/README.md`)                         |
+| `node scripts/app-perf.mjs`     | Times the phone app on a USB-connected Android phone: start, screen changes, PDF                            |
 
 ## Architecture (dependencies point downward only)
 
@@ -58,8 +60,20 @@ tests/                     Vitest tests for src/lib
   the constants and their tests, and the "rules as of" note in `data/pages/salary-calcs.ts`.
 - PDFs: `src/lib/pdf/render.ts` (pdf-lib + fontkit, shapes Devanagari). Fonts are subset by
   `scripts/subset-fonts.mjs` from `fonts-src/` into `public/fonts/`. The renderer is lazy-loaded.
-- Feedback: `/feedback` posts to Web3Forms (key in `PUBLIC_WEB3FORMS_KEY`, see `.env.example`). It is the
-  only place the site sends user-typed text to a third party; keep it opt-in and say so on the page.
+- Our server: one Cloudflare Worker in `D:\GSTIN-Project-server` (its own README), address in
+  `SERVER_URL` in `src/config/site.ts` (no key, nothing secret in the site or the app).
+  - Feedback: `/feedback` posts `buildReport()` (`src/lib/feedback.ts`) to `/report`; the server
+    mails it to support through Resend. No name or email field. It is the only place the site sends
+    user-typed text off the device; keep it opt-in and say so on the page.
+  - Anonymous usage count: `recordUse()` also counts opens/PDFs per tool for a once-a-day report
+    (`src/lib/usage-report.ts`, state in `meta:share`, never in backups), sent by
+    `islands/ui/usage-ping.ts`. Website: the `UsageCount` island in BaseLayout loads with
+    `client:later` (`src/directives/later.ts`, 4 s after the page, not in the JS budget), counts the
+    tool page's open and sends; Home's shortcut clicks don't count for it. App: `islands/app/shell.ts`
+    counts every screen and sends 4 s after start. No ID, no user text. The user turns it off on
+    Your data (`setSharingOff`); clearing all data keeps it off. The server mails a daily summary at
+    9 AM IST. Never send anything else from these paths, and keep the privacy texts
+    (`tool.privacyText`, `footer.note`, `data.*`) true.
 - Saving on the device: every tool saves through `src/lib/storage.ts` (never call localStorage
   in a component) with `useAutosave` (`islands/ui/use-autosave.ts`, timing in `src/lib/autosave.ts`):
   0.3 s after typing stops, at least every 2 s while typing, and at once when the page is hidden
@@ -99,6 +113,14 @@ tests/                     Vitest tests for src/lib
   repeat the light accent outside the tokens: `ACCENT`/`HEAD_BG` in `src/lib/pdf/render.ts` and
   the paper colours in `islands/document/Preview.tsx`. Change all of them together.
 - No tax or money maths in components. Call `src/lib` instead.
+- Hide a built tool everywhere (page, lists, search, links) with `hidden: true` in `data/tools.ts`;
+  its code and copy stay. The HR letters are hidden this way.
+- Phone app (Capacitor, `mobile/README.md`): the same pages built with `PUBLIC_APP=1`. App screens
+  live in `src/components/app`; the router and `ToolLayout` pick them in the app build, so a new
+  tool appears in the app by itself. App-only code goes behind `import.meta.env.PUBLIC_APP === "1"`
+  written at each place (an exported constant is not dropped from the website build). Downloads go
+  through `saveFile()` (`islands/ui/save-file.ts`), never `<a download>`. Texts that say "this
+  browser" need app wording in `src/i18n/app-{en,hi}.json`.
 
 ## Money and tax rules
 

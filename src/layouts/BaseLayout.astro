@@ -2,7 +2,9 @@
 import "../styles/global.css";
 import Icon from "../components/static/Icon.astro";
 import Logo from "../components/static/Logo.astro";
+import HeadScripts from "../components/static/HeadScripts.astro";
 import SearchPalette from "../components/islands/SearchPalette";
+import UsageCount from "../components/islands/UsageCount";
 import { CATEGORIES, TOOLS } from "../data/tools";
 import { createT, localePath, pickMessages, type Locale } from "../i18n/t";
 import { SEARCH_KEYS } from "../components/islands/search-types";
@@ -69,61 +71,7 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
     <meta name="theme-color" content="#0f0d0b" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    {/* Set the theme before first paint so there is no light/dark flash. */}
-    <script is:inline>
-      (function () {
-        var theme = "light";
-        try {
-          var saved = localStorage.getItem("theme");
-          theme =
-            saved === "dark" || saved === "light"
-              ? saved
-              : matchMedia("(prefers-color-scheme: dark)").matches
-                ? "dark"
-                : "light";
-        } catch (e) {}
-        document.documentElement.dataset.theme = theme;
-      })();
-      // Remember a search request made before the search island has loaded (fast keys or taps).
-      (function () {
-        function queue(e) {
-          if (window.__btSearchReady) return;
-          var t = e.target;
-          // Keep letters typed after Ctrl+K so they land in the search box once it opens.
-          if (
-            window.__btSearchQueued &&
-            e.type === "keydown" &&
-            e.key &&
-            e.key.length === 1 &&
-            !e.ctrlKey &&
-            !e.metaKey
-          ) {
-            window.__btSearchText = (window.__btSearchText || "") + e.key;
-            e.preventDefault();
-            return;
-          }
-          if (window.__btSearchQueued && e.type === "keydown" && e.key === "Enter") {
-            window.__btSearchEnter = true;
-            e.preventDefault();
-            return;
-          }
-          var typing =
-            t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
-          var isKey =
-            e.type === "keydown" &&
-            e.key &&
-            (((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") ||
-              (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey));
-          var isTap = e.type === "click" && t && t.closest && t.closest("[data-open-search]");
-          if (isKey || isTap) {
-            if (isKey) e.preventDefault();
-            window.__btSearchQueued = true;
-          }
-        }
-        addEventListener("keydown", queue, true);
-        addEventListener("click", queue, true);
-      })();
-    </script>
+    <HeadScripts />
     <slot name="head" />
   </head>
   <body class="flex min-h-dvh flex-col">
@@ -321,6 +269,10 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
       messages={pickMessages(locale, SEARCH_KEYS)}
       feedbackHref={localePath(locale, "/feedback")}
     />
+
+    {/* Anonymous daily usage count: loads seconds after the page (src/directives/later.ts).
+         The app sends its own from islands/app/shell.ts. */}
+    {import.meta.env.PUBLIC_APP !== "1" && <UsageCount client:later locale={locale} />}
 
     <script>
       import { installGlobalHandlers } from "../lib/log";

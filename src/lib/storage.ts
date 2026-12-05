@@ -35,6 +35,8 @@ import {
   unpackImages,
 } from "./stored-images";
 import { logger } from "./log";
+import { addUse, type Usage, type UseKind } from "./usage";
+import { addShare, EMPTY_SHARE, type ShareState } from "./usage-report";
 
 const PREFIX = "bt:v1:";
 const log = logger("storage");
@@ -328,6 +330,71 @@ export function savePrefs(prefs: Prefs): boolean {
   return write("prefs", { ...loadPrefs(), ...prefs });
 }
 
+// ---------- Tools used (Home's "Your bills" and "Your tools") ----------
+
+const UsageSchema = v.record(
+  v.string(),
+  v.object({ score: v.pipe(v.number(), v.minValue(0)), at: v.number() }),
+);
+
+export function loadUsage(): Usage {
+  const parsed = v.safeParse(UsageSchema, read("usage"));
+  return parsed.success ? parsed.output : {};
+}
+
+/**
+ * Counts one use of a tool (open, or a PDF made): for Home's shortcuts, and for the anonymous
+ * daily count unless the user turned that off. Never fails loudly: it is only a count.
+ */
+export function recordUse(toolId: string, kind: UseKind, now = Date.now(), share = true): void {
+  write("usage", addUse(loadUsage(), toolId, kind, now));
+  if (share) countForShare(toolId, kind);
+}
+
+/** Counts a use for the anonymous daily count only (not Home's shortcuts). */
+export function countForShare(toolId: string, kind: UseKind): void {
+  if (!isSharingOff()) saveShare(addShare(loadShare(), toolId, kind));
+}
+
+// ---------- Anonymous daily usage count (usage-report.ts) ----------
+// Notes about this device, not the user's data: "meta:" names are never in a backup.
+
+const META_SHARE = "meta:share";
+const META_SHARE_OFF = "meta:share-off";
+
+// Counts only ever grow by 1; the server drops anything that isn't a whole number.
+const CountsSchema = v.record(v.string(), v.pipe(v.number(), v.minValue(0)));
+const ShareSchema = v.object({
+  day: v.optional(v.string()),
+  month: v.optional(v.string()),
+  week: v.optional(v.string()),
+  open: v.optional(CountsSchema, {}),
+  out: v.optional(CountsSchema, {}),
+});
+
+export function loadShare(): ShareState {
+  const parsed = v.safeParse(ShareSchema, read(META_SHARE));
+  return parsed.success ? parsed.output : EMPTY_SHARE;
+}
+
+export function saveShare(state: ShareState): boolean {
+  return write(META_SHARE, state);
+}
+
+export function isSharingOff(): boolean {
+  return read(META_SHARE_OFF) === true;
+}
+
+/** Turning it off also forgets the counts not sent yet (the last report's dates stay). */
+export function setSharingOff(off: boolean): void {
+  if (off) {
+    write(META_SHARE_OFF, true);
+    saveShare({ ...loadShare(), open: {}, out: {} });
+  } else {
+    remove(META_SHARE_OFF);
+  }
+}
+
 // ---------- Housekeeping ----------
 
 /**
@@ -423,9 +490,12 @@ export function deleteSaved(name: string): boolean {
   return true;
 }
 
-/** Deletes everything this site saved in this browser (the theme setting stays). */
+/**
+ * Deletes everything this site saved in this browser. The theme setting stays, and so does
+ * "don't share the usage count", so clearing data never turns sharing back on.
+ */
 export function clearAll(): void {
-  for (const name of savedNames()) remove(name);
+  for (const name of savedNames()) if (name !== META_SHARE_OFF) remove(name);
 }
 
 // ---------- Backup and restore ----------
@@ -475,6 +545,10 @@ function cleanItem(name: string, value: unknown): unknown {
     case "rent": {
       const rent = v.safeParse(RentSchema, value);
       return rent.success ? rent.output : undefined;
+    }
+    case "usage": {
+      const usage = v.safeParse(UsageSchema, value);
+      return usage.success ? usage.output : undefined;
     }
     case "prefs": {
       const prefs = v.safeParse(PrefsSchema, value);

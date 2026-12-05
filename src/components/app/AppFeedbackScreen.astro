@@ -1,0 +1,27 @@
+---
+/** Feedback in the phone app: suggest a tool or report a problem (needs internet to send). */
+import FeedbackForm from "../islands/FeedbackForm";
+import { createT, type Locale } from "../../i18n/t";
+import { feedbackFormProps } from "../pages/island-props";
+import AppLayout from "./AppLayout.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createT(locale);
+---
+
+<AppLayout
+  locale={locale}
+  path="/feedback"
+  title={`${t("feedback.title")} · ${t("site.name")}`}
+  heading={t("feedback.h1")}
+  back="/more"
+>
+  <div class="mx-auto max-w-xl px-4 pt-4 pb-8">
+    <p class="text-muted mb-5">{t("feedback.lead")}</p>
+    <FeedbackForm client:load {...feedbackFormProps(locale)} />
+  </div>
+</AppLayout>

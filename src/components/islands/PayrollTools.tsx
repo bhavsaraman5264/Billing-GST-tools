@@ -31,6 +31,7 @@ import {
 } from "./document/fields";
 import { fileToDataUrl } from "./document/image";
 import { downloadBlob, loadFonts } from "./document/pdf-actions";
+import { recordToolUse } from "./ui/record-use";
 import { Icon } from "./Icon";
 import * as I from "../icons";
 import { DownloadButton } from "./DownloadButton";
@@ -119,6 +120,7 @@ export function RentReceiptTool({ ui, locale, saveUi, dataHref }: Props) {
       new Blob([bytes as BlobPart], { type: "application/pdf" }),
       `rent-receipts-${d.fromMonth}-to-${d.toMonth}.pdf`,
     );
+    recordToolUse("output");
   }
 
   return (
@@ -353,6 +355,7 @@ export function SalarySlipTool({ ui, locale, saveUi, dataHref }: Props) {
       new Blob([bytes as BlobPart], { type: "application/pdf" }),
       `salary-slip-${who}-${d.month}.pdf`,
     );
+    recordToolUse("output");
   }
 
   const emp = (k: keyof SalarySlipInput["employee"], type = "text") => (

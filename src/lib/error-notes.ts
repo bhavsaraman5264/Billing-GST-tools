@@ -13,29 +13,26 @@ export interface ErrorNote {
 }
 
 export const ERROR_NOTES: Record<ErrorCode, ErrorNote> = {
-  // ---- Feedback form (Web3Forms) ----
+  // ---- Feedback form (our server: D:\GSTIN-Project-server, /report → Resend → support Gmail) ----
   "FB-01": {
-    cause: "PUBLIC_WEB3FORMS_KEY is empty in this build, so the form has nowhere to send.",
-    fix: "Local: put the key in .env (not .env.example) and restart `astro dev`. Live: add it in Vercel → Settings → Environment Variables, then redeploy.",
+    cause:
+      "SERVER.url in src/config/site.ts is empty in this build, so the form has nowhere to send.",
+    fix: "Deploy the server (its README), put its https://….workers.dev address in SERVER.url (no trailing slash), then build and deploy the site and the app again.",
   },
   "FB-02": {
     cause:
-      "fetch() to api.web3forms.com threw (offline, DNS, ad-blocker or firewall blocking the request).",
-    fix: "Usually the user's network. If many users report it, check whether an ad-blocker list started blocking web3forms.com.",
+      "fetch() to the server threw: offline, DNS, an ad-blocker or firewall blocking workers.dev, or a reply without CORS headers.",
+    fix: "Usually the user's network. If many users report it, open the server URL + /report in a browser (405 means it is up) and check the CORS headers in src/index.js.",
   },
   "FB-03": {
     cause:
-      "Web3Forms answered 4xx or success:false: invalid/disabled access key, domain not allowed for this key, or the message flagged as spam.",
-    fix: "Check the key in Web3Forms dashboard (is the form active? allowed domains include this site?). Console shows the provider's message.",
+      "The server answered 4xx other than 429: 400 = the report's format doesn't match src/report.js (kind, source, version, text length), 413 = too big, 404 = wrong SERVER.url path.",
+    fix: "Compare buildReport() in src/lib/feedback.ts with parseReport() in the server's src/report.js; run `node test.mjs` there.",
   },
   "FB-04": {
     cause:
-      "Web3Forms answered 429 (rate limit / monthly quota of 250 used up) or 5xx (their outage).",
-    fix: "Check status.web3forms.com and the monthly usage in the dashboard. If the quota is regularly hit, upgrade the plan or move to Cloudflare Worker + Resend.",
-  },
-  "FB-05": {
-    cause: "Client-side cooldown (30 s) between messages, to stop double-sends and spam.",
-    fix: "Expected behaviour. Change COOLDOWN_MS in FeedbackForm.tsx if needed.",
+      "The server answered 429 (spam guard: more than 10 reports a minute from everyone together), 503 (Resend secrets not set, or the report came from the website while only the app is live: src/sources.js in the server) or 502 (Resend refused: wrong key or the free 100 a day used up).",
+    fix: "Check the secrets with `npx wrangler secret list` in the server folder, and Resend → Emails/Logs for the reason.",
   },
 
   // ---- PDF download / share / print ----

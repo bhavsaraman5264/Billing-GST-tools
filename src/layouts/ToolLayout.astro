@@ -1,11 +1,12 @@
 ---
-import BaseLayout from "./BaseLayout.astro";
-import Icon from "../components/static/Icon.astro";
-import Faq from "../components/static/Faq.astro";
-import ToolCard from "../components/static/ToolCard.astro";
-import { categoryById, relatedTools, toolById } from "../data/tools";
+/**
+ * Layout of every tool page. The website shows the full page (WebToolLayout: breadcrumbs,
+ * how-to, FAQ, related tools); the phone app shows the tool as an app screen (AppToolScreen),
+ * with the page copy in its help sheet. Tool pages use this and never need to know which.
+ */
+import WebToolLayout from "./WebToolLayout.astro";
 import type { ToolPageContent } from "../data/pages/types";
-import { createT, localePath, type Locale } from "../i18n/t";
+import type { Locale } from "../i18n/t";
 
 interface Props {
   locale: Locale;
@@ -15,195 +16,14 @@ interface Props {
   wide?: boolean;
 }
 
-const { locale, toolId, content, wide = false } = Astro.props;
-const t = createT(locale);
-const tool = toolById(toolId);
-const category = categoryById(tool.category);
-const related = relatedTools(toolId);
-const width = wide ? "max-w-7xl" : "max-w-6xl";
-
-const breadcrumbSchema = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { name: t("tool.home"), path: "/" },
-    { name: category.name[locale], path: category.path },
-    { name: tool.name[locale], path: tool.path },
-  ].map((c, i) => ({
-    "@type": "ListItem",
-    position: i + 1,
-    name: c.name,
-    item: new URL(localePath(locale, c.path), Astro.site ?? "http://localhost:4321").href,
-  })),
-};
-const appSchema = {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  name: tool.name[locale],
-  description: content.description,
-  applicationCategory: "BusinessApplication",
-  operatingSystem: "Any",
-  offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
-};
+// The app screen is imported only in the app build, so the website build never contains it.
+const Layout =
+  import.meta.env.PUBLIC_APP === "1"
+    ? (await import("../components/app/AppToolScreen.astro")).default
+    : WebToolLayout;
 ---
 
-<BaseLayout
-  locale={locale}
-  title={content.title}
-  description={content.description}
-  path={tool.path}
-  backHref={category.path}
->
-  <script
-    slot="head"
-    type="application/ld+json"
-    is:inline
-    set:html={JSON.stringify([breadcrumbSchema, appSchema])}
-  />
-  <div class:list={["mx-auto px-4 pt-6", width]}>
-    <nav aria-label="Breadcrumb" class="text-muted text-sm">
-      <ol class="flex flex-wrap items-center gap-1">
-        <li>
-          <a href={localePath(locale, "/")} class="hover:text-ink">
-            {t("tool.home")}
-          </a>
-        </li>
-        <li aria-hidden="true">
-          <Icon name="chevronRight" class="size-3.5" />
-        </li>
-        <li>
-          <a href={localePath(locale, category.path)} class="hover:text-ink">
-            {category.name[locale]}
-          </a>
-        </li>
-        <li aria-hidden="true">
-          <Icon name="chevronRight" class="size-3.5" />
-        </li>
-        <li aria-current="page" class="text-ink truncate">
-          {tool.name[locale]}
-        </li>
-      </ol>
-    </nav>
-
-    <header class="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div class="flex items-start gap-3">
-        <span class="bg-accent-soft text-accent-text hidden size-12 shrink-0 items-center justify-center rounded-2xl sm:flex">
-          <Icon name={tool.icon} class="size-6" />
-        </span>
-        <div>
-          <h1 class="text-2xl leading-tight font-bold sm:text-3xl">{content.h1}</h1>
-          <p class="text-muted mt-1.5 max-w-2xl">{content.lead}</p>
-        </div>
-      </div>
-      <div class="flex shrink-0 flex-wrap gap-2">
-        <span class="chip bg-ok-soft text-ok">
-          <Icon name="lock" class="size-3.5" />
-          {t("common.badgeBrowser")}
-        </span>
-        <span class="chip">{t("common.badgeFree")}</span>
-      </div>
-    </header>
-  </div>
-
-  <div class:list={["mx-auto mt-6 px-4", width]}>
-    <slot />
-  </div>
-
-  <div class="mx-auto mt-12 grid max-w-6xl gap-6 px-4 lg:grid-cols-3">
-    <section class="card p-5 sm:p-6 lg:col-span-2">
-      <h2 class="text-lg font-semibold">{t("tool.howTo")}</h2>
-      <ol class="mt-4 space-y-4">
-        {content.howTo.map((step, i) => (
-          <li class="flex gap-3">
-            <span class="bg-accent text-on-accent flex size-7 shrink-0 items-center justify-center rounded-full text-sm font-bold">
-              {i + 1}
-            </span>
-            <p class="pt-0.5 leading-relaxed">{step}</p>
-          </li>
-        ))}
-      </ol>
-
-      {content.limitations.length > 0 && (
-        <>
-          <h2 class="mt-8 text-lg font-semibold">{t("tool.limitations")}</h2>
-          <ul class="text-muted mt-3 space-y-2">
-            {content.limitations.map((item) => (
-              <li class="flex gap-2 leading-relaxed">
-                <Icon name="info" class="mt-0.5 size-4 shrink-0" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </section>
-
-    <aside class="card h-fit p-5 sm:p-6">
-      <h2 class="text-lg font-semibold">{t("tool.atGlance")}</h2>
-      <dl class="mt-4 space-y-3 text-sm">
-        <div>
-          <dt class="text-muted">{t("tool.input")}</dt>
-          <dd class="font-medium">{content.glance.input}</dd>
-        </div>
-        <div>
-          <dt class="text-muted">{t("tool.output")}</dt>
-          <dd class="font-medium">{content.glance.output}</dd>
-        </div>
-        <div>
-          <dt class="text-muted">{t("tool.processing")}</dt>
-          <dd class="font-medium">{t("tool.processingValue")}</dd>
-        </div>
-        {content.glance.limits && (
-          <div>
-            <dt class="text-muted">{t("tool.limits")}</dt>
-            <dd class="font-medium">{content.glance.limits}</dd>
-          </div>
-        )}
-      </dl>
-      <div class="bg-ok-soft text-ok mt-5 flex gap-2 rounded-xl p-3 text-sm">
-        <Icon name="lock" class="mt-0.5 size-4 shrink-0" />
-        <p>
-          <strong>{t("tool.privacy")}:</strong> {t("tool.privacyText")}
-        </p>
-      </div>
-    </aside>
-  </div>
-
-  <slot name="after" />
-
-  <Faq title={t("tool.faq")} items={content.faq} />
-
-  <section class="mx-auto mb-10 max-w-6xl px-4">
-    <div class="card flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex items-start gap-3">
-        <span class="bg-warn-soft text-warn flex size-10 shrink-0 items-center justify-center rounded-xl">
-          <Icon name="alert" class="size-5" />
-        </span>
-        <div>
-          <h2 class="font-semibold">{t("tool.feedbackTitle")}</h2>
-          <p class="text-muted text-sm">{t("tool.feedbackText")}</p>
-        </div>
-      </div>
-      <a
-        href={`${localePath(locale, "/feedback")}?type=bug&tool=${toolId}`}
-        class="btn-secondary shrink-0"
-      >
-        <Icon name="edit" class="size-4" />
-        {t("tool.feedbackCta")}
-      </a>
-    </div>
-  </section>
-
-  {related.length > 0 && (
-    <section class="mx-auto max-w-6xl px-4">
-      <h2 class="mb-4 text-lg font-semibold">{t("tool.related")}</h2>
-      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {related.map((r) => (
-          <li>
-            <ToolCard tool={r} locale={locale} compact />
-          </li>
-        ))}
-      </ul>
-    </section>
-  )}
-</BaseLayout>
+<Layout {...Astro.props}>
+  <slot />
+  <slot name="after" slot="after" />
+</Layout>

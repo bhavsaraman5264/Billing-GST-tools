@@ -1,0 +1,88 @@
+---
+/**
+ * Lists of tools in the phone app: the Bills tab, the GST tab (in three groups), the
+ * Calculators tab (business and salary), and a single category opened from search, which is
+ * pushed over the Calculators tab.
+ */
+import Icon from "../static/Icon.astro";
+import { categoryById, TOOLS, toolsIn, type CategoryId, type Tool } from "../../data/tools";
+import { createT, localePath, type Locale } from "../../i18n/t";
+import AppLayout from "./AppLayout.astro";
+import { GST_GROUPS, TAB_CATEGORIES, tabPath, type TabId } from "./tabs";
+
+interface Props {
+  locale: Locale;
+  /** One category; omit for the Calculators tab. */
+  categoryId?: CategoryId;
+}
+
+const { locale, categoryId } = Astro.props;
+const t = createT(locale);
+const category = categoryId ? categoryById(categoryId) : undefined;
+const path = category ? category.path : tabPath("calc");
+const tab: TabId | undefined = (["bills", "gst", "calc"] as const).find(
+  (id) => tabPath(id) === path,
+);
+const live = (tools: readonly Tool[]) => tools.filter((tool) => tool.live);
+const sections: { title: string; tools: Tool[] }[] =
+  tab === "gst"
+    ? GST_GROUPS.map((g) => ({
+        title: t(g.title),
+        tools: live(g.ids.flatMap((id) => TOOLS.filter((tool) => tool.id === id))),
+      }))
+    : (category ? [category] : TAB_CATEGORIES.calc.map(categoryById)).map((c) => ({
+        title: c.name[locale],
+        tools: live(toolsIn(c.id)),
+      }));
+const heading = tab === "calc" ? t("app.tab.calc") : category!.name[locale];
+---
+
+<AppLayout
+  locale={locale}
+  path={path}
+  title={`${heading} · ${t("site.name")}`}
+  heading={heading}
+  tab={tab}
+  back={tab ? undefined : tabPath("calc")}
+>
+  <button
+    slot="actions"
+    type="button"
+    data-open-search
+    class="btn-ghost text-ink size-11 shrink-0 px-0"
+    aria-label={t("nav.searchShort")}
+  >
+    <Icon name="search" class="size-6" />
+  </button>
+
+  <div class="mx-auto max-w-3xl space-y-6 px-4 pt-4 pb-8">
+    {sections.map((section) => (
+      <section>
+        {sections.length > 1 && (
+          <h2 class="text-muted px-1 text-sm font-semibold">{section.title}</h2>
+        )}
+        <ul class="card divide-line mt-2 divide-y overflow-hidden">
+          {section.tools.map((tool) => (
+            <li>
+              <a
+                href={localePath(locale, tool.path)}
+                class="active:bg-surface-2 flex min-h-16 items-center gap-3 px-4 py-3"
+              >
+                <span class="bg-accent-soft text-accent-text flex size-10 shrink-0 items-center justify-center rounded-xl">
+                  <Icon name={tool.icon} class="size-5" />
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block leading-snug font-medium">{tool.name[locale]}</span>
+                  <span class="text-muted mt-0.5 line-clamp-2 block text-sm">
+                    {tool.description[locale]}
+                  </span>
+                </span>
+                <Icon name="chevronRight" class="text-muted size-4 shrink-0" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</AppLayout>

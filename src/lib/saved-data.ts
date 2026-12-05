@@ -9,6 +9,7 @@
  *   profile                    business details reused on every new document
  *   hr-letter, salary, rent    HR letter, salary slip and rent receipt forms
  *   prefs                      paper size, PDF language
+ *   usage                      which tools are used most, for Home's shortcuts (usage.ts)
  *   image:<id>                 a logo or signature, stored once (see stored-images.ts)
  *   meta:*                     notes about this device (last backup…): never in a backup
  *
@@ -25,6 +26,7 @@ export type EntryKind =
   | { kind: "salary" }
   | { kind: "rent" }
   | { kind: "prefs" }
+  | { kind: "usage" }
   | { kind: "image"; id: string };
 
 export type EntryKindName = EntryKind["kind"];
@@ -38,6 +40,7 @@ export const IMAGE_FIELDS: Record<EntryKindName, readonly string[]> = {
   rent: ["signature"],
   counter: [],
   prefs: [],
+  usage: [],
   image: [],
 };
 
@@ -56,6 +59,8 @@ export function entryKind(name: string): EntryKind | null {
       return { kind: "rent" };
     case "prefs":
       return { kind: "prefs" };
+    case "usage":
+      return { kind: "usage" };
   }
   const [head, a, b, ...rest] = name.split(":");
   if (rest.length || !a) return null;

@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 import { HR_LETTER_PAGES } from "../src/data/pages/hr-letters";
-import { categoryById, toolById, toolsIn } from "../src/data/tools";
+import { searchIndex } from "../src/data/search-index";
+import { categoryById, TOOLS, toolById, toolsIn } from "../src/data/tools";
 import {
   calcPay,
   formatLetterDate,
@@ -301,15 +302,21 @@ describe("PDF", () => {
 });
 
 describe("catalog", () => {
-  it("HR & Payroll holds the salary slip, all five letters and the salary calculators", () => {
+  it("HR & Payroll shows the salary slip and the salary calculators; the letters are hidden", () => {
     expect(categoryById("hr").path).toBe("/hr-payroll");
     expect(toolsIn("hr").map((t) => t.id)).toEqual([
       "salary-slip",
-      ...HR_LETTER_KINDS.map((k) => HR_LETTER_TOOL_IDS[k]),
       "ctc-in-hand",
       "gratuity",
       "pf",
     ]);
+    // Hidden (data/tools.ts `hidden`): no page, list, search entry or link, but the code stays.
+    for (const kind of HR_LETTER_KINDS) {
+      const id = HR_LETTER_TOOL_IDS[kind];
+      expect(TOOLS.some((t) => t.id === id)).toBe(false);
+      expect(searchIndex("en").some((item) => item.id === id)).toBe(false);
+      expect(HR_LETTER_PAGES[id]).toBeDefined();
+    }
     expect(toolsIn("documents").some((t) => t.id === "salary-slip")).toBe(false);
     expect(toolById("salary-slip").path).toBe("/salary-slip");
   });

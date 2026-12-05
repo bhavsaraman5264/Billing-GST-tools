@@ -30,8 +30,15 @@ export interface Tool {
   priority: Priority;
   /** Built and usable now. */
   live: boolean;
+  /**
+   * Built, but not shown anywhere for now: no page, list, search entry or link. The code and
+   * page copy stay, so setting this back to false brings the tool back.
+   */
+  hidden?: boolean;
   popular?: boolean;
   name: Text;
+  /** Name for small tiles (phone app Home), when `name` is long. */
+  short?: Text;
   description: Text;
   /** Extra search terms (English, Hinglish and Hindi). */
   keywords: string;
@@ -78,13 +85,14 @@ export const CATEGORIES: readonly Category[] = [
     name: { en: "HR & Payroll", hi: "HR और पेरोल" },
     short: { en: "HR", hi: "HR" },
     description: {
-      en: "Salary slips, offer and appointment letters, experience and relieving letters, and salary certificates. PDF in English or Hindi.",
-      hi: "सैलरी स्लिप, ऑफ़र और नियुक्ति पत्र, अनुभव और कार्यमुक्ति पत्र और वेतन प्रमाण पत्र। हिंदी या अंग्रेज़ी में PDF।",
+      en: "Salary slips, CTC to in-hand salary, gratuity and PF calculators. PDF in English or Hindi.",
+      hi: "सैलरी स्लिप, CTC से इन-हैंड सैलरी, ग्रेच्युटी और PF कैलकुलेटर। हिंदी या अंग्रेज़ी में PDF।",
     },
   },
 ];
 
-export const TOOLS: readonly Tool[] = [
+/** Every tool, including hidden ones. Use TOOLS everywhere else. */
+const CATALOG: readonly Tool[] = [
   // ---------- A. Bills & invoices ----------
   {
     id: "invoice",
@@ -95,6 +103,7 @@ export const TOOLS: readonly Tool[] = [
     live: true,
     popular: true,
     name: { en: "GST Invoice Generator", hi: "GST इनवॉइस जनरेटर" },
+    short: { en: "GST Invoice", hi: "GST इनवॉइस" },
     description: {
       en: "Tax invoice with automatic CGST/SGST or IGST, HSN codes and a UPI QR.",
       hi: "अपने आप CGST/SGST या IGST, HSN कोड और UPI QR के साथ टैक्स इनवॉइस।",
@@ -109,6 +118,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "L",
     live: true,
     name: { en: "Bill of Supply / Non-GST Bill", hi: "बिल ऑफ़ सप्लाई / बिना GST बिल" },
+    short: { en: "Bill of Supply", hi: "बिल ऑफ़ सप्लाई" },
     description: {
       en: "For composition dealers, exempt goods and unregistered sellers. No tax shown.",
       hi: "कंपोज़िशन डीलर, छूट वाले सामान और बिना रजिस्ट्रेशन वाले विक्रेताओं के लिए।",
@@ -167,6 +177,7 @@ export const TOOLS: readonly Tool[] = [
     live: true,
     popular: true,
     name: { en: "Quotation Generator", hi: "कोटेशन जनरेटर" },
+    short: { en: "Quotation", hi: "कोटेशन" },
     description: {
       en: "Send a price quote with validity date, then turn it into an invoice in one click.",
       hi: "वैधता तारीख के साथ भाव भेजें, फिर एक क्लिक में इनवॉइस बनाएँ।",
@@ -181,6 +192,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "L",
     live: true,
     name: { en: "Estimate Generator", hi: "एस्टीमेट जनरेटर" },
+    short: { en: "Estimate", hi: "एस्टीमेट" },
     description: {
       en: "Rough cost estimate for a job or project, with or without GST.",
       hi: "किसी काम या प्रोजेक्ट का अनुमानित खर्च, GST के साथ या बिना।",
@@ -266,6 +278,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Export Invoice (LUT)", hi: "एक्सपोर्ट इनवॉइस (LUT)" },
+    short: { en: "Export Invoice", hi: "एक्सपोर्ट इनवॉइस" },
     description: {
       en: "Invoice in USD/EUR with INR value, under LUT without IGST.",
       hi: "USD/EUR और INR मूल्य के साथ, LUT के तहत बिना IGST।",
@@ -294,6 +307,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Rent Receipt (HRA)", hi: "किराया रसीद (HRA)" },
+    short: { en: "Rent Receipt", hi: "किराया रसीद" },
     description: {
       en: "Monthly rent receipts for HRA claims.",
       hi: "HRA क्लेम के लिए मासिक किराया रसीद।",
@@ -308,6 +322,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P3",
     live: true,
     name: { en: "Transport LR / Bilty", hi: "ट्रांसपोर्ट LR / बिल्टी" },
+    short: { en: "LR / Bilty", hi: "LR / बिल्टी" },
     description: { en: "Lorry receipt for goods transport.", hi: "माल ढुलाई के लिए लॉरी रसीद।" },
     keywords: "lr bilty lorry receipt transport",
   },
@@ -319,6 +334,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P3",
     live: true,
     name: { en: "Contractor RA Bill", hi: "ठेकेदार RA बिल" },
+    short: { en: "RA Bill", hi: "RA बिल" },
     description: {
       en: "Running account bill for work done so far.",
       hi: "अब तक हुए काम का रनिंग अकाउंट बिल।",
@@ -351,6 +367,7 @@ export const TOOLS: readonly Tool[] = [
     live: true,
     popular: true,
     name: { en: "Reverse GST Calculator", hi: "रिवर्स GST कैलकुलेटर" },
+    short: { en: "Reverse GST", hi: "रिवर्स GST" },
     description: {
       en: "Find the price before GST from an MRP or GST-inclusive amount.",
       hi: "MRP या GST सहित राशि से GST से पहले का दाम निकालें।",
@@ -366,6 +383,7 @@ export const TOOLS: readonly Tool[] = [
     live: true,
     popular: true,
     name: { en: "GSTIN Validator & State Code", hi: "GSTIN वैलिडेटर और स्टेट कोड" },
+    short: { en: "GSTIN Check", hi: "GSTIN जाँच" },
     description: {
       en: "Check a GSTIN's format and checksum, and decode its state and PAN.",
       hi: "GSTIN का फ़ॉर्मेट और चेकसम जाँचें, और उसका राज्य व PAN देखें।",
@@ -394,6 +412,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "HSN/SAC Rate Finder", hi: "HSN/SAC दर खोजें" },
+    short: { en: "HSN Rates", hi: "HSN दरें" },
     description: {
       en: "Find the GST 2.0 rate for any HSN or SAC code.",
       hi: "किसी भी HSN या SAC कोड की GST 2.0 दर खोजें।",
@@ -408,6 +427,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Old vs New GST Rates", hi: "पुरानी बनाम नई GST दरें" },
+    short: { en: "Old vs New Rates", hi: "पुरानी बनाम नई दरें" },
     description: {
       en: "See how an item's rate changed under GST 2.0.",
       hi: "GST 2.0 में किसी चीज़ की दर कैसे बदली।",
@@ -422,6 +442,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "GST Due-Date Calendar", hi: "GST ड्यू डेट कैलेंडर" },
+    short: { en: "GST Due Dates", hi: "GST ड्यू डेट" },
     description: {
       en: "Return due dates you can add to your phone calendar.",
       hi: "रिटर्न की तारीखें, फ़ोन कैलेंडर में जोड़ें।",
@@ -436,6 +457,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "GST Late Fee Calculator", hi: "GST लेट फ़ीस कैलकुलेटर" },
+    short: { en: "Late Fee", hi: "लेट फ़ीस" },
     description: {
       en: "Late fee for delayed GSTR-1 and GSTR-3B.",
       hi: "देर से भरे GSTR-1 और GSTR-3B की लेट फ़ीस।",
@@ -450,6 +472,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "GST Interest Calculator", hi: "GST ब्याज कैलकुलेटर" },
+    short: { en: "GST Interest", hi: "GST ब्याज" },
     description: {
       en: "Interest on late GST payment, day by day.",
       hi: "देर से GST भुगतान पर दिन के हिसाब से ब्याज।",
@@ -464,6 +487,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "E-invoice Applicability", hi: "ई-इनवॉइस लागू है या नहीं" },
+    short: { en: "E-invoice Check", hi: "ई-इनवॉइस जाँच" },
     description: {
       en: "Check if e-invoicing applies to your turnover.",
       hi: "जाँचें कि आपके टर्नओवर पर ई-इनवॉइस लागू है या नहीं।",
@@ -478,6 +502,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "IRP 30-day Reporting Checker", hi: "IRP 30-दिन रिपोर्टिंग चेकर" },
+    short: { en: "IRP 30 Days", hi: "IRP 30 दिन" },
     description: {
       en: "Is your invoice still within the IRP reporting window?",
       hi: "क्या आपका इनवॉइस अभी IRP रिपोर्टिंग समय में है?",
@@ -492,6 +517,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "GST Return 3-year Time Limit", hi: "GST रिटर्न 3-साल समय सीमा" },
+    short: { en: "3-year Limit", hi: "3 साल की सीमा" },
     description: {
       en: "Check if a return period is past the 3-year limit.",
       hi: "जाँचें कि रिटर्न 3 साल की सीमा पार कर चुका है या नहीं।",
@@ -506,6 +532,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P3",
     live: true,
     name: { en: "E-way Bill Validity", hi: "ई-वे बिल वैधता" },
+    short: { en: "E-way Validity", hi: "ई-वे बिल वैधता" },
     description: {
       en: "Validity days from distance and vehicle type.",
       hi: "दूरी और गाड़ी के हिसाब से वैधता के दिन।",
@@ -520,6 +547,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P3",
     live: true,
     name: { en: "GSTR-1 vs GSTR-3B Reconciler", hi: "GSTR-1 बनाम GSTR-3B मिलान" },
+    short: { en: "GSTR-1 vs 3B", hi: "GSTR-1 बनाम 3B" },
     description: {
       en: "Spot gaps between outward supplies and tax paid.",
       hi: "बिक्री और भरे गए टैक्स में अंतर पकड़ें।",
@@ -534,6 +562,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P3",
     live: true,
     name: { en: "GSTR-2B vs Purchase Matcher", hi: "GSTR-2B बनाम खरीद मिलान" },
+    short: { en: "GSTR-2B Match", hi: "GSTR-2B मिलान" },
     description: {
       en: "Match your purchase register with GSTR-2B for ITC.",
       hi: "ITC के लिए खरीद रजिस्टर को GSTR-2B से मिलाएँ।",
@@ -550,6 +579,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "UPI QR Code Generator", hi: "UPI QR कोड जनरेटर" },
+    short: { en: "UPI QR", hi: "UPI QR" },
     description: {
       en: "Payment QR for your UPI ID, with a fixed amount if you like. Download or print a Scan & Pay card.",
       hi: "अपनी UPI ID का पेमेंट QR, चाहें तो तय रकम के साथ। Scan & Pay कार्ड डाउनलोड या प्रिंट करें।",
@@ -564,6 +594,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Profit Margin Calculator", hi: "प्रॉफ़िट मार्जिन कैलकुलेटर" },
+    short: { en: "Profit Margin", hi: "प्रॉफ़िट मार्जिन" },
     description: {
       en: "Profit, margin and markup from cost and selling price, or the price for the margin you want.",
       hi: "लागत और बिक्री मूल्य से मुनाफ़ा, मार्जिन और मार्कअप, या चाहे गए मार्जिन के लिए कीमत।",
@@ -578,6 +609,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Markup Calculator", hi: "मार्कअप कैलकुलेटर" },
+    short: { en: "Markup", hi: "मार्कअप" },
     description: {
       en: "Add a markup % to your cost to get the selling price, with GST, and see the real margin.",
       hi: "लागत पर मार्कअप % जोड़कर बिक्री मूल्य निकालें, GST के साथ, और असली मार्जिन देखें।",
@@ -592,6 +624,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Discount Calculator", hi: "डिस्काउंट कैलकुलेटर" },
+    short: { en: "Discount", hi: "डिस्काउंट" },
     description: {
       en: "Price after a discount, including double discounts like 10+5%, or the discount % between two prices.",
       hi: "डिस्काउंट के बाद कीमत, 10+5% जैसे डबल डिस्काउंट के साथ, या दो कीमतों के बीच डिस्काउंट %।",
@@ -606,6 +639,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "EMI Calculator", hi: "EMI कैलकुलेटर" },
+    short: { en: "EMI", hi: "EMI" },
     description: {
       en: "Monthly EMI, total interest and a month-by-month schedule for business, home or personal loans.",
       hi: "बिज़नेस, होम या पर्सनल लोन की मासिक EMI, कुल ब्याज और महीने-दर-महीने शेड्यूल।",
@@ -620,6 +654,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Break-even Calculator", hi: "ब्रेक-ईवन कैलकुलेटर" },
+    short: { en: "Break-even", hi: "ब्रेक-ईवन" },
     description: {
       en: "How many units or how much sales cover your fixed costs, and what you need for a profit target.",
       hi: "कितनी यूनिट या कितनी बिक्री से आपकी फ़िक्स्ड लागत निकलेगी, और मुनाफ़े के लक्ष्य के लिए कितनी चाहिए।",
@@ -634,6 +669,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Depreciation Calculator", hi: "डेप्रिसिएशन कैलकुलेटर" },
+    short: { en: "Depreciation", hi: "डेप्रिसिएशन" },
     description: {
       en: "Straight-line and written-down value depreciation, year by year, with Income-tax rates.",
       hi: "स्ट्रेट-लाइन और WDV डेप्रिसिएशन (मूल्यह्रास), साल-दर-साल, इनकम टैक्स दरों के साथ।",
@@ -663,6 +699,7 @@ export const TOOLS: readonly Tool[] = [
     icon: "fileCheck",
     priority: "P2",
     live: true,
+    hidden: true, // HR letters: hidden 2026-11-23, may come back later
     name: { en: "Offer Letter", hi: "ऑफ़र लेटर" },
     description: {
       en: "Job offer with CTC breakup and acceptance section.",
@@ -677,6 +714,7 @@ export const TOOLS: readonly Tool[] = [
     icon: "clipboard",
     priority: "P2",
     live: true,
+    hidden: true, // HR letters: hidden 2026-11-23, may come back later
     name: { en: "Appointment Letter", hi: "नियुक्ति पत्र" },
     description: {
       en: "Joining letter with salary and employment terms.",
@@ -691,6 +729,7 @@ export const TOOLS: readonly Tool[] = [
     icon: "shieldCheck",
     priority: "P2",
     live: true,
+    hidden: true, // HR letters: hidden 2026-11-23, may come back later
     name: { en: "Experience Letter", hi: "अनुभव प्रमाण पत्र" },
     description: {
       en: "Work experience certificate with service length.",
@@ -705,6 +744,7 @@ export const TOOLS: readonly Tool[] = [
     icon: "undo",
     priority: "P2",
     live: true,
+    hidden: true, // HR letters: hidden 2026-11-23, may come back later
     name: { en: "Relieving Letter", hi: "कार्यमुक्ति पत्र" },
     description: {
       en: "Confirms an employee's exit and last working day.",
@@ -719,6 +759,7 @@ export const TOOLS: readonly Tool[] = [
     icon: "banknote",
     priority: "P2",
     live: true,
+    hidden: true, // HR letters: hidden 2026-11-23, may come back later
     name: { en: "Salary Certificate", hi: "वेतन प्रमाण पत्र" },
     description: {
       en: "Salary proof for bank loans, visas and rentals.",
@@ -734,6 +775,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "CTC to In-hand Salary Calculator", hi: "CTC से इन-हैंड सैलरी कैलकुलेटर" },
+    short: { en: "CTC to In-hand", hi: "CTC से इन-हैंड" },
     description: {
       en: "Monthly take-home from CTC: basic, HRA, PF, ESI, professional tax and new-regime income tax.",
       hi: "CTC से हर महीने की इन-हैंड सैलरी: बेसिक, HRA, PF, ESI, प्रोफ़ेशनल टैक्स और नई रिजीम का इनकम टैक्स।",
@@ -749,6 +791,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "Gratuity Calculator", hi: "ग्रेच्युटी कैलकुलेटर" },
+    short: { en: "Gratuity", hi: "ग्रेच्युटी" },
     description: {
       en: "Gratuity under the new labour codes: 15/26 formula, 5-year and 1-year (fixed-term) rules, ₹20 lakh limit.",
       hi: "नए लेबर कोड के तहत ग्रेच्युटी: 15/26 फ़ॉर्मूला, 5 साल और 1 साल (फ़िक्स्ड-टर्म) नियम, ₹20 लाख सीमा।",
@@ -763,6 +806,7 @@ export const TOOLS: readonly Tool[] = [
     priority: "P2",
     live: true,
     name: { en: "PF Calculator", hi: "PF कैलकुलेटर" },
+    short: { en: "PF", hi: "PF" },
     description: {
       en: "EPF contributions on the ₹25,000 wage ceiling, employer EPF and pension split, and your balance at retirement.",
       hi: "₹25,000 वेतन सीमा पर EPF योगदान, नियोक्ता का EPF और पेंशन हिस्सा, और रिटायरमेंट तक आपका बैलेंस।",
@@ -770,6 +814,9 @@ export const TOOLS: readonly Tool[] = [
     keywords: "pf calculator epf eps employer contribution provident fund retirement corpus 25000",
   },
 ];
+
+/** The tools people can see and use (hidden ones left out). */
+export const TOOLS: readonly Tool[] = CATALOG.filter((t) => !t.hidden);
 
 export function toolById(id: string): Tool {
   const tool = TOOLS.find((t) => t.id === id);

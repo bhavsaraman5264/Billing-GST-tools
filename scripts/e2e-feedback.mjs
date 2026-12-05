@@ -1,5 +1,5 @@
-// Smoke test for the feedback form with Web3Forms mocked (no real email is sent).
-// Start the dev server with a dummy key first:  PUBLIC_WEB3FORMS_KEY=test-key npx astro dev
+// Smoke test for the feedback form with our server mocked (no real email is sent).
+// Start the dev server pointed at the mock first:  PUBLIC_SERVER_URL=https://server.test npx astro dev
 // Then: node scripts/e2e-feedback.mjs <screenshotDir>
 import { chromium } from "@playwright/test";
 
@@ -17,13 +17,13 @@ for (const [w, theme] of [
   page.on("pageerror", (e) => errors.push(e.message));
   const sent = [];
   let mode = "ok";
-  await page.route("https://api.web3forms.com/submit", (route) => {
+  // The anonymous usage count goes to /usage on the same server: answer it, don't count it.
+  await page.route("https://server.test/usage", (route) => route.fulfill({ status: 204 }));
+  await page.route("https://server.test/report", (route) => {
     sent.push(JSON.parse(route.request().postData() ?? "{}"));
-    const ok = mode === "ok";
     return route.fulfill({
-      status: ok ? 200 : 500,
-      contentType: "application/json",
-      body: JSON.stringify({ success: ok }),
+      status: mode === "ok" ? 204 : 500,
+      headers: { "Access-Control-Allow-Origin": "*" },
     });
   });
 
@@ -78,7 +78,9 @@ for (const [w, theme] of [
     "| existing-tool hint:",
     hint && hintLink,
     "| subjects:",
-    sent.map((s) => s.subject).join(" / "),
+    sent.map((s) => `${s.k}/${s.s}: ${s.b.split("\n")[0]}`).join(" / "),
+    "| no email field:",
+    (await page.getByLabel(/email/i).count()) === 0,
     "| overflow:",
     scrollW > w ? scrollW : "no",
     "| errors:",

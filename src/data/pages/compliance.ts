@@ -1,6 +1,9 @@
 import type { Locale } from "../../lib/words";
 import type { ToolPageContent } from "./types";
 
+/** The phone app build says "this app, on this phone" where the website says "this browser". */
+const APP = import.meta.env.PUBLIC_APP === "1";
+
 /** Page copy + the island's UI labels, per language. */
 export interface CompliancePage {
   page: ToolPageContent;
@@ -889,7 +892,9 @@ export const COMPLIANCE_PAGES: Pages = {
         },
         {
           q: "Are my files uploaded?",
-          a: "No. Both files are read and matched in your browser. Nothing is sent anywhere.",
+          a: APP
+            ? "No. Both files are read and matched on your phone. Nothing is sent anywhere."
+            : "No. Both files are read and matched in your browser. Nothing is sent anywhere.",
         },
       ],
     },
@@ -920,7 +925,9 @@ export const COMPLIANCE_PAGES: Pages = {
         },
         {
           q: "क्या मेरी फ़ाइलें अपलोड होती हैं?",
-          a: "नहीं। दोनों फ़ाइलें आपके ब्राउज़र में ही पढ़ी और मिलाई जाती हैं। कुछ भी कहीं नहीं भेजा जाता।",
+          a: APP
+            ? "नहीं। दोनों फ़ाइलें आपके फ़ोन पर ही पढ़ी और मिलाई जाती हैं। कुछ भी कहीं नहीं भेजा जाता।"
+            : "नहीं। दोनों फ़ाइलें आपके ब्राउज़र में ही पढ़ी और मिलाई जाती हैं। कुछ भी कहीं नहीं भेजा जाता।",
         },
       ],
     },

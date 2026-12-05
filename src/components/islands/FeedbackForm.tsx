@@ -1,7 +1,7 @@
 import { useComputed, useSignal, useSignalEffect } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import {
-  buildPayload,
+  buildReport,
   FEEDBACK_TYPES,
   MESSAGE_MAX,
   similarTools,
@@ -31,27 +31,35 @@ interface Props {
   locale: Locale;
   ui: Record<string, string>;
   tools: FeedbackTool[];
+  /** Our server's /report address (SERVER.url in config/site.ts); "" when not set. */
   endpoint: string;
-  accessKey: string;
-  siteName: string;
 }
 
 const DRAFT_KEY = "bt:v1:feedback-draft";
-const COOLDOWN_MS = 30_000;
 
-export default function FeedbackForm({ locale, ui, tools, endpoint, accessKey, siteName }: Props) {
+/** The phone app's version for the report; "web" on the website. */
+async function appVersion(): Promise<string> {
+  if (import.meta.env.PUBLIC_APP === "1") {
+    try {
+      const { App } = await import("@capacitor/app");
+      return (await App.getInfo()).version;
+    } catch {
+      return "0";
+    }
+  }
+  return "web";
+}
+
+export default function FeedbackForm({ locale, ui, tools, endpoint }: Props) {
   const form = useSignal<FeedbackInput>({
     type: "tool",
     toolName: "",
     toolId: "",
     message: "",
-    email: "",
     botcheck: "",
   });
   const status = useSignal<"idle" | "sending" | "sent" | "error">("idle");
   const touched = useSignal(false);
-  const lastSent = useSignal(0);
-  const notice = useSignal("");
   const errorCode = useSignal<ErrorCode | null>(null);
   const attachLogs = useSignal(true);
   const logCount = recentLogs().length;
@@ -101,55 +109,47 @@ export default function FeedbackForm({ locale, ui, tools, endpoint, accessKey, s
   async function submit(e: Event) {
     e.preventDefault();
     touched.value = true;
-    notice.value = "";
     errorCode.value = null;
     if (errors.value.length) {
-      const first =
-        errors.value[0] === "toolName"
-          ? "fb-tool-name"
-          : errors.value[0] === "email"
-            ? "fb-email"
-            : "fb-message";
+      const first = errors.value[0] === "toolName" ? "fb-tool-name" : "fb-message";
       document.getElementById(first)?.focus();
       return;
     }
-    if (!accessKey) {
-      log.error("FB-01 missing PUBLIC_WEB3FORMS_KEY");
+    if (!endpoint) {
+      log.error("FB-01 SERVER.url is empty in config/site.ts");
       errorCode.value = "FB-01";
       status.value = "error";
       return;
     }
-    if (Date.now() - lastSent.value < COOLDOWN_MS) {
-      notice.value = userMessage("FB-05", locale);
+    // A bot filled the hidden field: look sent, send nothing.
+    if (form.value.botcheck) {
+      status.value = "sent";
       return;
     }
     status.value = "sending";
     const tool =
       form.value.type === "bug" ? tools.find((t) => t.id === form.value.toolId) : undefined;
-    const payload = buildPayload(form.value, {
-      accessKey,
+    const report = buildReport(form.value, {
       toolName: tool?.en ?? "",
       page: document.referrer || location.href,
       locale,
       userAgent: navigator.userAgent,
-      siteName,
+      source: import.meta.env.PUBLIC_APP === "1" ? "app" : "web",
+      version: await appVersion(),
+      logs: attachLogs.value && recentLogs().length ? formatLogs() : "",
     });
-    if (form.value.type === "bug" && attachLogs.value && recentLogs().length) {
-      payload.technical_details = formatLogs().slice(0, 4000);
-    }
     try {
       const res = await fetch(endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
+        // text/plain keeps it a "simple" request: no extra preflight round trip.
+        headers: { "Content-Type": "text/plain;charset=UTF-8" },
+        body: JSON.stringify(report),
       }).catch((e) => Promise.reject(new AppError("FB-02", e)));
-      const data = (await res.json().catch(() => ({}))) as { success?: boolean; message?: string };
-      if (!res.ok || !data.success) {
+      if (!res.ok) {
         const code: ErrorCode = res.status === 429 || res.status >= 500 ? "FB-04" : "FB-03";
-        throw new AppError(code, `HTTP ${res.status}: ${data.message ?? "no message"}`);
+        throw new AppError(code, `HTTP ${res.status}`);
       }
       status.value = "sent";
-      lastSent.value = Date.now();
       try {
         sessionStorage.removeItem(DRAFT_KEY);
       } catch {
@@ -293,21 +293,6 @@ export default function FeedbackForm({ locale, ui, tools, endpoint, accessKey, s
           </Toggle>
         )}
 
-        <Field id="fb-email" label={ui.email!} error={err("email")}>
-          {(id, db) => (
-            <TextInput
-              id={id}
-              aria-describedby={db}
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              value={f.email}
-              onValue={(v) => set({ email: v })}
-              placeholder="name@example.com"
-            />
-          )}
-        </Field>
-
         {/* Honeypot for bots: hidden from people and screen readers. */}
         <input
           type="text"
@@ -320,9 +305,9 @@ export default function FeedbackForm({ locale, ui, tools, endpoint, accessKey, s
           onInput={(e) => set({ botcheck: e.currentTarget.value })}
         />
 
-        {(status.value === "error" || notice.value) && (
+        {status.value === "error" && (
           <p role="alert" class="text-bad text-sm">
-            {notice.value || userMessage(errorCode.value ?? "FB-03", locale)}
+            {userMessage(errorCode.value ?? "FB-03", locale)}
           </p>
         )}
 

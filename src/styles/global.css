@@ -196,3 +196,55 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ---------- Phone app (PUBLIC_APP build: <html data-app>, see components/app) ---------- */
+@layer base {
+  /* Feels like an app, not a web page: no rubber-band glow at the ends, and no text selection
+     or long-press menu on buttons, labels and lists. Typing fields still select text. */
+  [data-app] {
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-app] body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [data-app] :is(input, textarea, [contenteditable="true"]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+/* The help sheet slides up from the bottom and the screen behind it dims. */
+@media (prefers-reduced-motion: no-preference) {
+  dialog#help,
+  dialog#help::backdrop {
+    transition:
+      translate 220ms ease,
+      opacity 220ms ease,
+      display 220ms allow-discrete,
+      overlay 220ms allow-discrete;
+  }
+  dialog#help:not([open]) {
+    translate: 0 100%;
+  }
+  dialog#help:not([open])::backdrop {
+    opacity: 0;
+  }
+  @starting-style {
+    dialog#help[open] {
+      translate: 0 100%;
+    }
+    dialog#help[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* Home shortcuts in the app wait to be put in order (ToolShortcuts); this shows them anyway. */
+@keyframes bt-reveal {
+  to {
+    opacity: 1;
+  }
+}

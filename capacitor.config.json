@@ -1,0 +1,10 @@
+{
+  "appId": "com.billingtools.app",
+  "appName": "Billing Tools",
+  "webDir": "dist-app",
+  "android": { "path": "mobile/android" },
+  "ios": { "path": "mobile/ios" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "native", "initialViewportFitValueHint": "cover" }
+  }
+}

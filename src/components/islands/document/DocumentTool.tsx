@@ -35,6 +35,7 @@ import { fileToDataUrl } from "./image";
 import { ItemsEditor } from "./ItemsEditor";
 import type { DocUiKey, DocUiMessages } from "./messages";
 import { downloadBlob, makePdf, pdfFileName, prefetchPdf, printPdf, sharePdf } from "./pdf-actions";
+import { recordToolUse } from "../ui/record-use";
 import { Preview } from "./Preview";
 import { logger } from "../../../lib/log";
 import { toAppError, userMessage } from "../../../lib/errors";
@@ -237,11 +238,12 @@ export default function DocumentTool({
       const blob = await makePdf(current, options.value);
       const name = pdfFileName(current);
       if (action === "download") downloadBlob(blob, name);
-      else if (action === "print") printPdf(blob);
+      else if (action === "print") printPdf(blob, name);
       else {
         const text = `${current.seller.name}: ${current.number} · ${formatInr(totals.value.grandTotal)}. ${m("docui.share.text")}`;
         if ((await sharePdf(blob, name, text)) === "fallback") flash(userMessage("PDF-03", locale));
       }
+      recordToolUse("output");
       storage.savePrefs({ paper: paper.value, docLocale: docLocale.value });
     } catch (e) {
       const err = toAppError(e, "PDF-02");
@@ -294,7 +296,10 @@ export default function DocumentTool({
   function convert(target: ConvertTarget) {
     const converted = convertDocument(doc.value, target.type, { number: "", date: todayIso() });
     storage.saveDraft(converted);
-    window.location.href = target.href;
+    // The phone app changes screens without a page load (a load would forget the way back).
+    if (import.meta.env.PUBLIC_APP === "1")
+      void import("astro:transitions/client").then((m) => m.navigate(target.href));
+    else window.location.href = target.href;
   }
 
   async function pickImage(kind: "logoDataUrl" | "signatureDataUrl", file?: File) {

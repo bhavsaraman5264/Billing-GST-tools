@@ -2,7 +2,7 @@
  * Site-wide checks: feedback form, search, device storage, and integrity of the catalog,
  * translations and page content for every tool (so a new tool cannot ship half-done).
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { filterItems } from "../../src/components/islands/search-types";
 import { CALCULATOR_PAGES } from "../../src/data/pages/calculators";
 import { COMPLIANCE_PAGES } from "../../src/data/pages/compliance";
@@ -18,11 +18,13 @@ import { searchIndex } from "../../src/data/search-index";
 import { CATEGORIES, DOC_TOOL_IDS, relatedTools, TOOLS, toolById } from "../../src/data/tools";
 import en from "../../src/i18n/en.json";
 import hi from "../../src/i18n/hi.json";
-import { localePath } from "../../src/i18n/t";
+import appEn from "../../src/i18n/app-en.json";
+import appHi from "../../src/i18n/app-hi.json";
+import { getMessages, localePath } from "../../src/i18n/t";
 import { sampleDocument } from "../../src/lib/documents/defaults";
 import { DOC_TYPES } from "../../src/lib/documents/types";
 import {
-  buildPayload,
+  buildReport,
   MESSAGE_MAX,
   similarTools,
   TOOL_NAME_MAX,
@@ -38,7 +40,6 @@ describe("Feedback form", () => {
     toolName: "",
     toolId: "",
     message: "x".repeat(10),
-    email: "",
     botcheck: "",
   };
   const tool: FeedbackInput = { ...bug, type: "tool", toolName: "abc", message: "" };
@@ -63,30 +64,22 @@ describe("Feedback form", () => {
     ]);
   });
 
-  it.each(["a@b.co", "first.last+tag@mail.example.in"])("valid email %s", (email) => {
-    expect(validateFeedback({ ...bug, email })).toEqual([]);
-  });
-  it.each(["a@b", "a b@c.com", "@x.com", "a@.com"])("invalid email %s", (email) => {
-    expect(validateFeedback({ ...bug, email })).toEqual(["email"]);
-  });
-
-  it("honeypot value is passed through so the provider can drop bots", () => {
-    expect(
-      buildPayload(
-        { ...bug, botcheck: "spam" },
-        {
-          accessKey: "k",
-          toolName: "",
-          page: "",
-          locale: "en",
-          userAgent: "x".repeat(999),
-          siteName: "S",
-        },
-      ),
-    ).toMatchObject({
-      botcheck: "spam",
-      subject: "[Bug] Website · S",
-    });
+  it("the report never carries the honeypot, and the browser name is cut", () => {
+    const report = buildReport(
+      { ...bug, botcheck: "spam" },
+      {
+        toolName: "",
+        page: "",
+        locale: "en",
+        userAgent: "x".repeat(999),
+        source: "web",
+        version: "web",
+      },
+    );
+    expect(report.b.split("\n")[0]).toBe("Billing Tools problem: the website in general");
+    expect(report.b).not.toContain("spam");
+    expect(report.b).toContain(`\n${"x".repeat(200)}\n`);
+    expect(report.b).not.toContain("x".repeat(201));
   });
 
   it("'already on the site' suggestions work in English, Hinglish and Hindi", () => {
@@ -240,6 +233,18 @@ describe("Catalog integrity", () => {
     expect(localePath("hi", "/gst-calculator")).toBe("/hi/gst-calculator");
     expect(localePath("hi", "/")).toBe("/hi");
   });
+
+  it("locale paths in the phone app build end in .html (its file server needs the file name)", () => {
+    vi.stubEnv("PUBLIC_APP", "1");
+    try {
+      expect(localePath("en", "/")).toBe("/");
+      expect(localePath("en", "/gst-calculator")).toBe("/gst-calculator.html");
+      expect(localePath("hi", "/")).toBe("/hi.html");
+      expect(localePath("hi", "/gst-calculator")).toBe("/hi/gst-calculator.html");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });
 
 describe("Translations", () => {
@@ -251,9 +256,23 @@ describe("Translations", () => {
 
   it("Hindi strings are really in Hindi (except brand/code-like strings)", () => {
     const allowSame =
-      /^(site\.name|gstCalc\.(cgst|sgst|igst)|gstin\.(label|pan|colGstin)|docui\.(paper\.a4|paper\.a5|field\.(hsn|ifsc|gstRate|lutNumber))|words\.)/;
+      /^(site\.name|app\.tab\.gst|gstCalc\.(cgst|sgst|igst)|gstin\.(label|pan|colGstin)|docui\.(paper\.a4|paper\.a5|field\.(hsn|ifsc|gstRate|lutNumber))|words\.)/;
     const notHindi = Object.entries(hi).filter(([k, v]) => !allowSame.test(k) && !/[ऀ-ॿ]/.test(v));
     expect(notHindi.map(([k]) => k)).toEqual([]);
+  });
+
+  it("phone app wording replaces the same keys in both languages, only in the app build", () => {
+    expect(Object.keys(appHi).sort()).toEqual(Object.keys(appEn).sort());
+    for (const k of Object.keys(appEn)) expect(k in en, k).toBe(true);
+    expect(getMessages("en")["data.lead"]).toBe(en["data.lead"]);
+    vi.stubEnv("PUBLIC_APP", "1");
+    try {
+      expect(getMessages("en")["data.lead"]).toBe(appEn["data.lead"]);
+      expect(getMessages("hi")["data.lead"]).toBe(appHi["data.lead"]);
+      expect(getMessages("hi")["app.tab.home"]).toBe(hi["app.tab.home"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

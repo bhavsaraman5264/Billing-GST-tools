@@ -1,0 +1,108 @@
+---
+/**
+ * Help for a screen of the phone app: a sheet that slides up when the user taps "?" in the app
+ * bar ([data-open-help], handled in islands/app/shell.ts). It holds the website's page copy
+ * (how to use, good to know, FAQ), so the app keeps all of it without long screens.
+ */
+import Icon from "../static/Icon.astro";
+import { createT, type Locale } from "../../i18n/t";
+
+interface Props {
+  locale: Locale;
+  title: string;
+  lead?: string;
+  steps?: string[];
+  notes?: string[];
+  faq?: { q: string; a: string }[];
+  /** "Report a problem" link (feedback page with the tool filled in). */
+  reportHref?: string;
+}
+
+const { locale, title, lead, steps = [], notes = [], faq = [], reportHref } = Astro.props;
+const t = createT(locale);
+---
+
+<dialog
+  id="help"
+  aria-labelledby="help-title"
+  class="bg-surface text-ink backdrop:bg-black/40 mx-auto mt-auto mb-0 flex max-h-[85dvh] w-full max-w-2xl flex-col rounded-t-3xl p-0 shadow-(--shadow-pop) not-open:hidden"
+>
+  <div class="border-line flex items-center gap-2 border-b py-2 pr-2 pl-5">
+    <h2 id="help-title" class="min-w-0 flex-1 truncate text-lg font-semibold">
+      {title}
+    </h2>
+    <form method="dialog">
+      <button class="btn-ghost text-ink size-11 px-0" aria-label={t("app.close")}>
+        <Icon name="close" class="size-6" />
+      </button>
+    </form>
+  </div>
+
+  <div class="space-y-6 overflow-y-auto px-5 pt-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    {lead && <p class="text-muted leading-relaxed">{lead}</p>}
+
+    {steps.length > 0 && (
+      <section>
+        <h3 class="font-semibold">{t("tool.howTo")}</h3>
+        <ol class="mt-3 space-y-3">
+          {steps.map((step, i) => (
+            <li class="flex gap-3">
+              <span class="bg-accent text-on-accent flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold">
+                {i + 1}
+              </span>
+              <p class="leading-relaxed">{step}</p>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {notes.length > 0 && (
+      <section>
+        <h3 class="font-semibold">{t("tool.limitations")}</h3>
+        <ul class="text-muted mt-2 space-y-2">
+          {notes.map((note) => (
+            <li class="flex gap-2 leading-relaxed">
+              <Icon name="info" class="mt-0.5 size-4 shrink-0" />
+              {note}
+            </li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    <p class="bg-ok-soft text-ok flex gap-2 rounded-xl p-3 text-sm">
+      <Icon name="lock" class="mt-0.5 size-4 shrink-0" />
+      <span>
+        <strong>{t("tool.privacy")}:</strong> {t("tool.privacyText")}
+      </span>
+    </p>
+
+    {faq.length > 0 && (
+      <section>
+        <h3 class="font-semibold">{t("tool.faq")}</h3>
+        <div class="divide-line border-line mt-2 divide-y rounded-2xl border">
+          {faq.map(({ q, a }) => (
+            <details class="faq-item group px-4 py-3">
+              <summary class="flex cursor-pointer list-none items-start justify-between gap-3 font-medium [&::-webkit-details-marker]:hidden">
+                {q}
+                <Icon
+                  name="chevronDown"
+                  class="text-muted mt-0.5 size-5 shrink-0 transition group-open:rotate-180"
+                />
+              </summary>
+              <p class="text-muted mt-2 leading-relaxed">{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {reportHref && (
+      <a href={reportHref} class="btn-secondary w-full">
+        <Icon name="edit" class="size-4" />
+        {t("tool.feedbackCta")}
+      </a>
+    )}
+  </div>
+</dialog>
