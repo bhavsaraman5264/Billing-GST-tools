@@ -1,0 +1,55 @@
+---
+/**
+ * Bottom tab bar of the phone app: a floating bar the screen scrolls under. The open tab shows
+ * its icon and name, the others only their icon (named for screen readers). Tab links replace
+ * the current history entry, so the back button leaves a tab for Home and then closes the app,
+ * like other Android apps.
+ */
+import Icon from "../static/Icon.astro";
+import { createT, localePath, type Locale } from "../../i18n/t";
+import { TABS, type TabId } from "./tabs";
+
+interface Props {
+  locale: Locale;
+  active: TabId;
+}
+
+const { locale, active } = Astro.props;
+const t = createT(locale);
+---
+
+{/* The solid band in the page colour stops the screen right above the bar, so nothing shows
+     under or around it; the bar floats inside the band. Side padding keeps clear of a notch
+     in landscape. */}
+<div class="bg-canvas sticky bottom-0 z-30 pt-2 pr-[max(0.75rem,env(safe-area-inset-right))] pb-[calc(0.75rem+env(safe-area-inset-bottom))] pl-[max(0.75rem,env(safe-area-inset-left))]">
+  <nav
+    aria-label={t("app.tabs")}
+    class="border-line bg-surface mx-auto flex min-h-16 max-w-md items-center justify-between gap-0.5 rounded-full border px-2 shadow-(--shadow-pop)"
+  >
+    {TABS.map((tab) =>
+      tab.id === active ? (
+        <a
+          href={localePath(locale, tab.path)}
+          data-astro-history="replace"
+          aria-current="page"
+          aria-label={t(tab.label)}
+          class="bg-accent-soft text-accent-text flex min-h-12 min-w-0 items-center gap-2 rounded-full px-4 text-sm font-semibold max-[399px]:gap-1.5 max-[399px]:px-3"
+        >
+          <Icon name={tab.icon} class="size-5.5 shrink-0" />
+          {/* Phones narrower than 360 px show the icon only, so all five fit. */}
+          <span class="truncate max-[359px]:hidden">{t(tab.label)}</span>
+        </a>
+      ) : (
+        <a
+          href={localePath(locale, tab.path)}
+          data-astro-history="replace"
+          aria-label={t(tab.label)}
+          title={t(tab.label)}
+          class="text-muted active:bg-surface-2 flex size-11 shrink-0 items-center justify-center rounded-full"
+        >
+          <Icon name={tab.icon} class="size-5.5" />
+        </a>
+      ),
+    )}
+  </nav>
+</div>

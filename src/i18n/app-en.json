@@ -1,0 +1,14 @@
+{
+  "tool.processingValue": "On this phone. Nothing you type is uploaded.",
+  "footer.note": "Free billing and GST tools for Indian businesses. No accounts, and what you type never leaves your phone. Everything works even without internet.",
+  "save.due": "Keep a backup of your business details. If this app's data is ever cleared, you can bring everything back.",
+  "data.lead": "Everything you type is saved only in this app, on this phone. It is never sent to us. Keep a backup file so you never lose it.",
+  "data.clear.lead": "Giving this phone to someone else? Remove all your data from this app first.",
+  "data.clear.confirm": "This removes all drafts, business details, logos and invoice numbers from this app. It can't be undone. Download a backup first if you may need it.",
+  "data.clear.done": "All data was deleted from this app.",
+  "data.faq.a1": "No. Everything you type stays in this app on this phone. The backup file is also made on your phone and goes only where you send it. We only get an anonymous daily count of which tools were opened, which you can turn off on this screen.",
+  "data.faq.q2": "Will closing the app delete my data?",
+  "data.faq.a2": "No. Your data stays when you close the app or restart the phone. It is removed only if you delete it here, clear the app's storage in phone settings, or uninstall the app. Keep a backup file to be safe.",
+  "data.faq.a3": "Save a backup on this phone, send the file to the other phone or computer, open Your data there and choose the file under Restore.",
+  "feedback.privacy": "Goes straight to our team through our own server: your message, the screen you came from, and your phone model and Android version. We don't ask for your name or email. Error details go only if you tick the box."
+}

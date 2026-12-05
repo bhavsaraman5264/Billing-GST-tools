@@ -7,6 +7,7 @@ import type { DocumentData, OutputOptions } from "../../../lib/documents/types";
 import type { FontBytes } from "../../../lib/pdf/render";
 import { logger } from "../../../lib/log";
 import { AppError, toAppError } from "../../../lib/errors";
+import { saveFile } from "../ui/save-file";
 
 const log = logger("pdf");
 
@@ -60,16 +61,7 @@ export function pdfFileName(doc: DocumentData): string {
   return `${base.replace(/[^\w.-]+/g, "-")}.pdf`;
 }
 
-export function downloadBlob(blob: Blob, name: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
-}
+export { saveFile as downloadBlob } from "../ui/save-file";
 
 /**
  * Shares the PDF through the phone's share sheet (WhatsApp, email…). Falls back to downloading
@@ -80,6 +72,10 @@ export async function sharePdf(
   name: string,
   text: string,
 ): Promise<"shared" | "fallback" | "cancelled"> {
+  if (import.meta.env.PUBLIC_APP === "1") {
+    const { shareFile } = await import("../app/native-file");
+    return shareFile(blob, name, text);
+  }
   const file = new File([blob], name, { type: "application/pdf" });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -90,13 +86,21 @@ export async function sharePdf(
       log.warn("share failed, using fallback", e);
     }
   }
-  downloadBlob(blob, name);
+  saveFile(blob, name);
   window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
   return "fallback";
 }
 
-/** Prints through a hidden iframe on desktop; opens the PDF in a new tab where that is not supported. */
-export function printPdf(blob: Blob): void {
+/**
+ * Prints through a hidden iframe on desktop; opens the PDF in a new tab where that is not
+ * supported. The phone app cannot print from its WebView: the share sheet has the phone's
+ * Print option and PDF viewers.
+ */
+export function printPdf(blob: Blob, name: string): void {
+  if (import.meta.env.PUBLIC_APP === "1") {
+    saveFile(blob, name);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   if (mobile) {

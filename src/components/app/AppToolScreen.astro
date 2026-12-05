@@ -1,0 +1,62 @@
+---
+/**
+ * A tool in the phone app (what ToolLayout renders in the PUBLIC_APP build): back arrow, tool
+ * name and "?" in the app bar, then the tool itself. The page copy moves into the help sheet.
+ */
+import Icon from "../static/Icon.astro";
+import { toolById } from "../../data/tools";
+import type { ToolPageContent } from "../../data/pages/types";
+import { createT, localePath, type Locale } from "../../i18n/t";
+import AppLayout from "./AppLayout.astro";
+import HelpSheet from "./HelpSheet.astro";
+import { tabOf, tabPath } from "./tabs";
+
+interface Props {
+  locale: Locale;
+  toolId: string;
+  content: ToolPageContent;
+  /** Use the full 7xl width (documents) instead of 6xl. */
+  wide?: boolean;
+}
+
+const { locale, toolId, content, wide = false } = Astro.props;
+const t = createT(locale);
+const tool = toolById(toolId);
+---
+
+<AppLayout
+  locale={locale}
+  path={tool.path}
+  title={content.title}
+  heading={tool.name[locale]}
+  back={tabPath(tabOf(tool))}
+>
+  <button
+    slot="actions"
+    type="button"
+    data-open-help
+    class="btn-ghost text-ink size-11 shrink-0 px-0"
+    aria-label={t("app.help")}
+  >
+    <Icon name="info" class="size-6" />
+  </button>
+
+  <div
+    data-tool-id={toolId}
+    class:list={["mx-auto px-4 pt-4 pb-8", wide ? "max-w-7xl" : "max-w-6xl"]}
+  >
+    <slot />
+    <slot name="after" />
+  </div>
+
+  <HelpSheet
+    slot="sheet"
+    locale={locale}
+    title={tool.name[locale]}
+    lead={content.lead}
+    steps={content.howTo}
+    notes={content.limitations}
+    faq={content.faq}
+    reportHref={`${localePath(locale, "/feedback")}?type=bug&tool=${toolId}`}
+  />
+</AppLayout>

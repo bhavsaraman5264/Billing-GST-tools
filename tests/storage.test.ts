@@ -274,6 +274,34 @@ describe("what is saved, and deleting", () => {
   });
 });
 
+describe("tools used (Home shortcuts)", () => {
+  const T = Date.UTC(2026, 10, 23);
+
+  it("counts opens and PDFs, and goes in the backup", () => {
+    expect(storage.loadUsage()).toEqual({});
+    storage.recordUse("challan", "open", T);
+    storage.recordUse("challan", "output", T);
+    expect(storage.loadUsage()).toEqual({ challan: { score: 4, at: T } });
+    expect(storage.exportData()).toHaveProperty("usage");
+    expect(storage.listSaved().some((i) => i.kind === "usage")).toBe(true);
+  });
+
+  it("a broken record reads as empty and is never restored", () => {
+    mem.setItem(`${PREFIX}usage`, JSON.stringify({ challan: { score: "lots" } }));
+    expect(storage.loadUsage()).toEqual({});
+    const result = storage.importData({ usage: { invoice: { score: -1, at: T } } });
+    expect(result).toEqual({ restored: 0, skipped: 1, failed: 0 });
+    expect(storage.importData({ usage: { invoice: { score: 3, at: T } } }).restored).toBe(1);
+    expect(storage.loadUsage()).toEqual({ invoice: { score: 3, at: T } });
+  });
+
+  it("storage full: the use is just not counted", () => {
+    mem.failWhen = (k) => k === `${PREFIX}usage`;
+    expect(() => storage.recordUse("invoice", "open", T)).not.toThrow();
+    expect(storage.loadUsage()).toEqual({});
+  });
+});
+
 describe("backup reminder notes", () => {
   it("remembers the last backup, first save and snooze", () => {
     expect(storage.loadBackupInfo()).toEqual({});
@@ -329,5 +357,54 @@ describe("asking the browser to keep the data", () => {
     vi.stubGlobal("navigator", { userAgent: CHROME });
     expect(await storage.keepData(true)).toBeNull();
     expect(await storage.isDataKept()).toBeNull();
+  });
+});
+
+describe("anonymous usage count", () => {
+  it("each use is counted for the daily report too, but is never in a backup", () => {
+    storage.recordUse("gst-invoice", "open");
+    storage.recordUse("gst-invoice", "output");
+    expect(storage.loadShare()).toMatchObject({
+      open: { "gst-invoice": 1 },
+      out: { "gst-invoice": 1 },
+    });
+    expect(Object.keys(storage.exportData())).toEqual(["usage"]);
+  });
+
+  it("turning it off forgets waiting counts and stops counting; Home shortcuts still work", () => {
+    storage.recordUse("gst-invoice", "open");
+    storage.saveShare({ ...storage.loadShare(), day: "2026-11-27", month: "2026-11" });
+    storage.setSharingOff(true);
+    storage.recordUse("quotation", "open");
+    expect(storage.isSharingOff()).toBe(true);
+    expect(storage.loadShare()).toEqual({ day: "2026-11-27", month: "2026-11", open: {}, out: {} });
+    expect(Object.keys(storage.loadUsage())).toEqual(expect.arrayContaining(["quotation"]));
+    storage.setSharingOff(false);
+    storage.recordUse("quotation", "open");
+    expect(storage.loadShare().open).toEqual({ quotation: 1 });
+  });
+
+  it("deleting all data never turns sharing back on", () => {
+    storage.setSharingOff(true);
+    storage.recordUse("gst-invoice", "open");
+    storage.clearAll();
+    expect(storage.isSharingOff()).toBe(true);
+    expect(storage.loadUsage()).toEqual({});
+  });
+
+  it("odd saved state reads as empty", () => {
+    mem.setItem(`${PREFIX}meta:share`, JSON.stringify({ open: { a: -1 } }));
+    expect(storage.loadShare()).toEqual({ open: {}, out: {} });
+  });
+});
+
+describe("counting for the daily report only", () => {
+  it("a Home shortcut click ranks the tool but leaves the daily count to the tool page", () => {
+    storage.recordUse("gst-invoice", "open", Date.now(), false);
+    expect(Object.keys(storage.loadUsage())).toEqual(["gst-invoice"]);
+    expect(storage.loadShare().open).toEqual({});
+    storage.countForShare("gst-invoice", "open");
+    expect(storage.loadShare().open).toEqual({ "gst-invoice": 1 });
+    expect(Object.keys(storage.loadUsage())).toEqual(["gst-invoice"]);
   });
 });

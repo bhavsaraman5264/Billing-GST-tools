@@ -10,6 +10,7 @@ import { qrPath, type QrMatrix } from "../../../lib/qr";
 import { isValidVpa, upiUri } from "../../../lib/upi";
 import { Field, TextInput } from "../document/fields";
 import { Icon } from "../Icon";
+import { saveFile } from "../ui/save-file";
 import * as I from "../../icons";
 import { useCopy } from "../ui/use-copy";
 import { CalcLayout, Note, type CalcProps } from "./layout";
@@ -71,14 +72,7 @@ export default function UpiQr({ ui }: CalcProps) {
         vpa: vpa.trim(),
         amount: amount ? formatInr(amount) : "",
       });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `upi-qr-${vpa.trim().replace(/[^\w.-]+/g, "-")}.png`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      saveFile(blob, `upi-qr-${vpa.trim().replace(/[^\w.-]+/g, "-")}.png`);
     } catch (e) {
       log.warn("card download failed", e);
       setState("failed");

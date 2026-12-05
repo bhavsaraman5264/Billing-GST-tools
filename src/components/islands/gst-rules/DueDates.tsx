@@ -6,6 +6,7 @@ import { SELECTABLE_STATES } from "../../../lib/gst/states";
 import type { CalcProps } from "../calc/layout";
 import { Field, Select } from "../document/fields";
 import { Icon } from "../Icon";
+import { saveFile } from "../ui/save-file";
 import * as I from "../../icons";
 
 /** GST due-date calendar with .ics download. Labels come from data/pages/compliance.ts. */
@@ -21,12 +22,7 @@ export default function DueDates({ ui, locale }: CalcProps) {
 
   function download() {
     const ics = toIcs(events, (e) => `${e.form} due (${e.period})`);
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `gst-due-dates-${fy}-${scheme}.ics`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveFile(new Blob([ics], { type: "text/calendar" }), `gst-due-dates-${fy}-${scheme}.ics`);
   }
 
   return (

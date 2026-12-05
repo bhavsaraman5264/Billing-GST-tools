@@ -20,7 +20,7 @@ export interface ErrorInfo {
 }
 
 export const ERRORS = {
-  // ---- Feedback form (Web3Forms) ----
+  // ---- Feedback form (our server, see config/site.ts) ----
   "FB-01": {
     side: "site",
     en: "Messages can't be sent right now. Please try again later.",
@@ -40,11 +40,6 @@ export const ERRORS = {
     side: "provider",
     en: "Our message service is busy right now. Please try again in a few minutes.",
     hi: "हमारी संदेश सेवा अभी व्यस्त है। कुछ मिनट बाद फिर कोशिश करें।",
-  },
-  "FB-05": {
-    side: "input",
-    en: "Please wait a few seconds before sending again.",
-    hi: "दोबारा भेजने से पहले कुछ सेकंड रुकें।",
   },
 
   // ---- PDF download / share / print ----

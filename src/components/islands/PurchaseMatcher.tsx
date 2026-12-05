@@ -13,6 +13,7 @@ import { Select } from "./document/fields";
 import { Icon } from "./Icon";
 import * as I from "../icons";
 import { Choice } from "./ui/Choice";
+import { saveFile } from "./ui/save-file";
 import type { Locale } from "../../lib/words";
 import { logger } from "../../lib/log";
 import { userMessage } from "../../lib/errors";
@@ -97,12 +98,10 @@ export default function PurchaseMatcher({ ui, locale }: Props) {
           .join(","),
       ),
     ];
-    const url = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "gstr2b-reconciliation.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    saveFile(
+      new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv" }),
+      "gstr2b-reconciliation.csv",
+    );
   }
 
   const sheetCard = (label: string, sheet: Sheet | null, target: typeof books) => (

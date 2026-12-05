@@ -1,5 +1,8 @@
 import type { LocalizedPage, ToolPageContent } from "./types";
 
+/** The phone app build says "this app, on this phone" where the website says "this browser". */
+const APP = import.meta.env.PUBLIC_APP === "1";
+
 /** Steps and limits shared by every document tool; each page adds its own intro and FAQ. */
 const COMMON = {
   en: {
@@ -16,11 +19,15 @@ const COMMON = {
     },
     limitations: [
       "This is not a government e-invoice (IRN). Businesses above the e-invoicing turnover limit must also report invoices on the IRP.",
-      "Drafts and your saved business details stay in this browser only. Clearing browser data removes them.",
+      APP
+        ? "Drafts and your saved business details stay in this app, on this phone only. Clearing the app's storage removes them."
+        : "Drafts and your saved business details stay in this browser only. Clearing browser data removes them.",
     ],
     privacyFaq: {
       q: "Is my data uploaded anywhere?",
-      a: "No. The PDF is made in your browser. Your business, customers and amounts never leave your device.",
+      a: APP
+        ? "No. The PDF is made on your phone. Your business, customers and amounts never leave it."
+        : "No. The PDF is made in your browser. Your business, customers and amounts never leave your device.",
     },
     hindiFaq: {
       q: "Can I print the bill in Hindi?",
@@ -41,11 +48,15 @@ const COMMON = {
     },
     limitations: [
       "यह सरकारी ई-इनवॉइस (IRN) नहीं है। ई-इनवॉइस सीमा से ज़्यादा टर्नओवर वाले व्यापारियों को IRP पर भी इनवॉइस रिपोर्ट करना होता है।",
-      "ड्राफ़्ट और सेव की गई जानकारी सिर्फ़ इसी ब्राउज़र में रहती है। ब्राउज़र डेटा साफ़ करने पर हट जाती है।",
+      APP
+        ? "ड्राफ़्ट और सेव की गई जानकारी सिर्फ़ इसी फ़ोन की इस ऐप में रहती है। ऐप का स्टोरेज साफ़ करने पर हट जाती है।"
+        : "ड्राफ़्ट और सेव की गई जानकारी सिर्फ़ इसी ब्राउज़र में रहती है। ब्राउज़र डेटा साफ़ करने पर हट जाती है।",
     ],
     privacyFaq: {
       q: "क्या मेरा डेटा कहीं अपलोड होता है?",
-      a: "नहीं। PDF आपके ब्राउज़र में बनता है। आपका व्यापार, ग्राहक और राशि आपके डिवाइस से बाहर नहीं जाते।",
+      a: APP
+        ? "नहीं। PDF आपके फ़ोन पर ही बनता है। आपका व्यापार, ग्राहक और राशि फ़ोन से बाहर नहीं जाते।"
+        : "नहीं। PDF आपके ब्राउज़र में बनता है। आपका व्यापार, ग्राहक और राशि आपके डिवाइस से बाहर नहीं जाते।",
     },
     hindiFaq: {
       q: "क्या बिल हिंदी में प्रिंट हो सकता है?",

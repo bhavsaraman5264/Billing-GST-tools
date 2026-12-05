@@ -7,6 +7,10 @@
  *   /my-data     /hi/my-data    → what this browser saved: backup, restore, delete
  *   /gst-tools   /hi/gst-tools  → category
  *   /<tool>      /hi/<tool>     → tool page (only tools that are built)
+ *   /more        /hi/more       → phone app only: settings, your data, feedback, about
+ *
+ * The phone app build (PUBLIC_APP) renders app screens (components/app) instead of the website
+ * pages; tool pages switch inside ToolLayout.
  */
 import HomePage from "../components/pages/HomePage.astro";
 import ToolListPage from "../components/pages/ToolListPage.astro";
@@ -21,6 +25,7 @@ type RouteProps =
   | { locale: Locale; page: "all" }
   | { locale: Locale; page: "feedback" }
   | { locale: Locale; page: "data" }
+  | { locale: Locale; page: "more" }
   | { locale: Locale; page: "category"; categoryId: CategoryId }
   | { locale: Locale; page: "tool"; toolId: string };
 
@@ -46,6 +51,9 @@ export function getStaticPaths() {
       props: { locale, page: "feedback" } as RouteProps,
     },
     { params: { slug: slug(locale, "/my-data") }, props: { locale, page: "data" } as RouteProps },
+    ...(import.meta.env.PUBLIC_APP === "1"
+      ? [{ params: { slug: slug(locale, "/more") }, props: { locale, page: "more" } as RouteProps }]
+      : []),
     ...CATEGORIES.map((c) => ({
       params: { slug: slug(locale, c.path) },
       props: { locale, page: "category", categoryId: c.id } as RouteProps,
@@ -58,13 +66,25 @@ export function getStaticPaths() {
 }
 
 const props = Astro.props as RouteProps;
+// Phone app screens, only in the app build (the website build drops this import).
+const app = import.meta.env.PUBLIC_APP === "1" ? await import("../components/app/screens") : null;
 const toolPage = props.page === "tool" ? TOOL_PAGES[props.toolId]! : undefined;
 const ToolComponent = toolPage?.component;
 ---
 
-{props.page === "home" && <HomePage locale={props.locale} />}
-{props.page === "all" && <ToolListPage locale={props.locale} />}
-{props.page === "feedback" && <FeedbackPage locale={props.locale} />}
-{props.page === "data" && <MyDataPage locale={props.locale} />}
-{props.page === "category" && <ToolListPage locale={props.locale} categoryId={props.categoryId} />}
+{props.page === "home" &&
+  (app ? <app.AppHome locale={props.locale} /> : <HomePage locale={props.locale} />)}
+{props.page === "all" &&
+  (app ? <app.AppToolList locale={props.locale} /> : <ToolListPage locale={props.locale} />)}
+{props.page === "more" && app && <app.AppMore locale={props.locale} />}
+{props.page === "feedback" &&
+  (app ? <app.AppFeedbackScreen locale={props.locale} /> : <FeedbackPage locale={props.locale} />)}
+{props.page === "data" &&
+  (app ? <app.AppDataScreen locale={props.locale} /> : <MyDataPage locale={props.locale} />)}
+{props.page === "category" &&
+  (app ? (
+    <app.AppToolList locale={props.locale} categoryId={props.categoryId} />
+  ) : (
+    <ToolListPage locale={props.locale} categoryId={props.categoryId} />
+  ))}
 {ToolComponent && <ToolComponent locale={props.locale} {...toolPage!.props} />}

@@ -110,6 +110,9 @@ export default function SearchPalette({ indexUrl, messages: m, feedbackHref }: P
       document.removeEventListener("focusin", warm);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("click", onClick);
+      // Unmounted when the phone app swaps screens: the next screen's palette must queue the
+      // tap that loads it again, or that tap would not open it.
+      w.__btSearchReady = false;
     };
   }, []);
 

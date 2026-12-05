@@ -2,9 +2,10 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Icon from "../static/Icon.astro";
 import ToolCard from "../static/ToolCard.astro";
+import ToolShortcuts, { type ShortcutItem } from "../islands/ToolShortcuts";
 import { CATEGORIES, TOOLS, toolsIn } from "../../data/tools";
 import { createT, localePath, type Locale, type MessageKey } from "../../i18n/t";
-import type { IconName } from "../icons";
+import { ICONS, type IconName } from "../icons";
 
 interface Props {
   locale: Locale;
@@ -25,7 +26,17 @@ const quick: { key: MessageKey; path: string; icon: IconName }[] = [
   { key: "home.quick5", path: "/quotation-generator", icon: "clipboard" },
   { key: "home.quick6", path: "/amount-in-words", icon: "type" },
 ];
-const livePaths = new Set(TOOLS.filter((x) => x.live).map((x) => x.path));
+// Every live tool can be a quick-start link; the six above keep their action wording.
+const quickIds = quick.map((q) => TOOLS.find((x) => x.path === q.path && x.live)?.id ?? "");
+const shortcuts: ShortcutItem[] = TOOLS.filter((x) => x.live).map((x) => {
+  const q = quick[quickIds.indexOf(x.id)];
+  return {
+    id: x.id,
+    href: localePath(locale, x.path),
+    name: q ? t(q.key) : x.name[locale],
+    icon: ICONS[q ? q.icon : x.icon],
+  };
+});
 
 const trust: { title: MessageKey; desc: MessageKey; icon: IconName }[] = [
   { title: "home.trust1", desc: "home.trust1d", icon: "lock" },
@@ -76,31 +87,15 @@ const trust: { title: MessageKey; desc: MessageKey; icon: IconName }[] = [
 
     <div class="mx-auto max-w-5xl px-4">
       <h2 class="sr-only">{t("home.quickTitle")}</h2>
-      <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {quick.map((q) => {
-          const live = livePaths.has(q.path);
-          return (
-            <li>
-              <a
-                href={live ? localePath(locale, q.path) : undefined}
-                aria-disabled={live ? undefined : "true"}
-                class:list={[
-                  "border-line bg-surface flex min-h-12 items-center gap-3 rounded-xl border px-4 py-2 text-sm font-medium transition",
-                  live ? "hover:border-accent/60 hover:text-accent-text" : "opacity-60",
-                ]}
-              >
-                <Icon name={q.icon} class="text-accent-text size-4 shrink-0" />
-                <span class="flex-1">{t(q.key)}</span>
-                {live ? (
-                  <Icon name="arrowRight" class="text-muted size-4" />
-                ) : (
-                  <span class="chip">{t("common.comingSoon")}</span>
-                )}
-              </a>
-            </li>
-          );
-        })}
-      </ul>
+      {/* The quick-start links put first what this visitor uses most (src/lib/usage.ts). */}
+      <ToolShortcuts
+        client:idle
+        items={shortcuts}
+        defaults={quickIds}
+        limit={quick.length}
+        look="row"
+        countClicks
+      />
     </div>
   </section>
 

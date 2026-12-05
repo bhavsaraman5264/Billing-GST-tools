@@ -4,11 +4,20 @@ import * as I from "../../icons";
 
 const csvCell = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
 
-/** Saves rows as a CSV file (opens in Excel and Google Sheets). */
+/**
+ * Saves rows as a CSV file (opens in Excel and Google Sheets). This is saveFile() from
+ * ui/save-file written out here: imported, it becomes a separate chunk that costs calculator
+ * pages ~50 bytes, and they sit at the edge of their 20 KB budget.
+ */
 export function downloadCsv(name: string, head: string[], rows: string[][]): void {
   // Byte order mark, so Excel reads ₹ and Hindi correctly.
   const text = "﻿" + [head, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+  if (import.meta.env.PUBLIC_APP === "1") {
+    void import("../app/native-file").then((m) => m.saveToPhone(blob, name));
+    return;
+  }
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

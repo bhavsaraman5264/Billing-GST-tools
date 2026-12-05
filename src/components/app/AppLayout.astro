@@ -1,0 +1,113 @@
+---
+/**
+ * Every screen of the phone app (PUBLIC_APP build): app bar on top, the screen, and the tab bar
+ * on tab screens. Instead of the website's header, footer and page copy.
+ *
+ * Screens change without a page load (Astro ClientRouter): a tool slides in from the right,
+ * back slides it out, and tabs switch with a quick fade. Bundled scripts run once per app start,
+ * so the shell script (islands/app/shell.ts) sets up its listeners once for all screens.
+ */
+import "../../styles/global.css";
+import { ClientRouter, fade, slide } from "astro:transitions";
+import HeadScripts from "../static/HeadScripts.astro";
+import Icon from "../static/Icon.astro";
+import Logo from "../static/Logo.astro";
+import SearchPalette from "../islands/SearchPalette";
+import { SEARCH_KEYS } from "../islands/search-types";
+import { createT, localePath, pickMessages, type Locale } from "../../i18n/t";
+import TabBar from "./TabBar.astro";
+import type { TabId } from "./tabs";
+
+interface Props {
+  locale: Locale;
+  /** Page path without the locale prefix, e.g. "/gst-calculator". */
+  path: string;
+  /** Document title, read out by screen readers when the screen changes. */
+  title: string;
+  /** Title in the app bar. */
+  heading: string;
+  /** Tab screens show the tab bar. */
+  tab?: TabId;
+  /** Other screens show a back arrow; this is where it goes when there is no earlier screen. */
+  back?: string;
+}
+
+const { locale, path, title, heading, tab, back } = Astro.props;
+const t = createT(locale);
+// The app always starts on the English home screen. Open Hindi instead when the user chose it
+// (More → Language), or on the first start when the phone is set to Hindi. Runs before the
+// first paint. "lang" sits next to "theme" in localStorage: both are read before any script loads.
+const startInHindi =
+  locale === "en" && path === "/"
+    ? `(function(){var l=null;try{l=localStorage.getItem("lang")}catch(e){}` +
+      `if(!l)l=/^hi\\b/i.test(navigator.language||"")?"hi":"en";` +
+      `if(l==="hi")location.replace("/hi.html")})()`
+    : "";
+const duration = "220ms";
+const animation = tab
+  ? { forwards: fade({ duration: "120ms" }).forwards, backwards: slide({ duration }).backwards }
+  : slide({ duration });
+---
+
+<!doctype html>
+<html lang={locale === "en" ? "en-IN" : "hi-IN"} data-theme="light" data-app>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <title>{title}</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {startInHindi && <script is:inline set:html={startInHindi} />}
+    <HeadScripts />
+    <ClientRouter />
+  </head>
+  <body>
+    <div class="flex min-h-dvh flex-col" transition:name="screen" transition:animate={animation}>
+      <header class="border-line bg-surface sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)]">
+        <div class="mx-auto flex h-14 max-w-7xl items-center gap-1 px-2">
+          {back ? (
+            <a
+              href={localePath(locale, back)}
+              data-app-back
+              class="btn-ghost text-ink size-11 shrink-0 px-0"
+              aria-label={t("nav.back")}
+            >
+              <Icon name="arrowLeft" class="size-6" />
+            </a>
+          ) : (
+            <Logo class="ml-2 size-8 shrink-0" />
+          )}
+          <h1 class="min-w-0 flex-1 truncate px-2 text-lg font-semibold">{heading}</h1>
+          <slot name="actions" />
+        </div>
+      </header>
+
+      {/* Without the tab bar, keep the end of the screen above the phone's gesture bar. */}
+      <main id="main" class:list={["flex-1", !tab && "pb-[env(safe-area-inset-bottom)]"]}>
+        <slot />
+      </main>
+
+      {tab && <TabBar locale={locale} active={tab} />}
+    </div>
+
+    <slot name="sheet" />
+
+    {/* Loads only when the user taps search (src/directives/search.ts). */}
+    <SearchPalette
+      client:search
+      indexUrl={`/search/${locale}.json`}
+      messages={pickMessages(locale, SEARCH_KEYS)}
+      feedbackHref={localePath(locale, "/feedback")}
+    />
+
+    <script>
+      import { installGlobalHandlers } from "../../lib/log";
+      import { startAppShell } from "../islands/app/shell";
+
+      installGlobalHandlers();
+      startAppShell();
+    </script>
+  </body>
+</html>

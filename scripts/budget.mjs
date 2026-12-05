@@ -1,7 +1,7 @@
 // JavaScript budget check on the production build (run after `astro build`; part of `npm run ci`).
 // Counts the JS each page downloads up front, gzipped: its islands, their static imports and
 // page scripts. Not counted: lazy `import()` chunks (PDF engine, QR, fonts) and islands that load
-// on demand (`client:search`). Budgets come from CLAUDE.md.
+// on demand (`client:search`) or seconds after the page (`client:later`). Budgets come from CLAUDE.md.
 //   node scripts/budget.mjs            → fails when a page is over budget
 //   node scripts/budget.mjs --report   → also lists every page, biggest first
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -21,7 +21,7 @@ const FORM_CATEGORIES = new Set(["Bills", "HR"]);
 const FORM_TOOLS = new Set(["gstr2b-match", "gstr1-3b"]);
 /** Calculators that live in a form-tool category (HR) but must meet the calculator budget. */
 const CALC_TOOLS = new Set(["ctc-in-hand", "gratuity", "pf"]);
-const ON_DEMAND = new Set(["search"]);
+const ON_DEMAND = new Set(["search", "later"]);
 
 if (!existsSync(DIST)) {
   console.error("No dist/ folder: run `npm run build` first.");

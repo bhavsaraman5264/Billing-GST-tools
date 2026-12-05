@@ -19,6 +19,7 @@ import * as storage from "../../lib/storage";
 import type { Locale } from "../../lib/words";
 import { Icon } from "./Icon";
 import * as I from "../icons";
+import { saveFile as saveBlob } from "./ui/save-file";
 
 const log = logger("data");
 
@@ -34,14 +35,7 @@ interface Props {
 type Note = { tone: "ok" | "bad"; text: string } | null;
 
 function saveFile(text: string, name: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  saveBlob(new Blob([text], { type: "application/json" }), name);
 }
 
 export default function DataManager({ locale, ui, docNames, invoiceHref }: Props) {
@@ -57,6 +51,7 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
   const pending = useSignal<Backup | null>(null);
   const confirming = useSignal<string | null>(null); // item name, or "*" for everything
   const note = useSignal<Note>(null);
+  const sharing = useSignal<boolean | null>(null); // null until read on the device
 
   const dateFormat = new Intl.DateTimeFormat(locale === "hi" ? "hi-IN" : "en-IN", {
     day: "numeric",
@@ -74,6 +69,7 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
   useEffect(() => {
     storage.tidy();
     refresh();
+    sharing.value = !storage.isSharingOff();
     void storage.keepData(true).then(async (answer) => {
       kept.value = answer ?? (await storage.isDataKept());
     });
@@ -98,6 +94,8 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
         return t("item.salary");
       case "rent":
         return t("item.rent");
+      case "usage":
+        return t("item.usage");
       case "image":
         return t("item.images", { n: item.count });
       case "counter":
@@ -287,13 +285,14 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
             </ul>
           </>
         )}
-        {kept.value === true && (
+        {/* The phone app keeps its data on its own: "ask the browser to keep it" does not apply. */}
+        {import.meta.env.PUBLIC_APP !== "1" && kept.value === true && (
           <p class="text-muted flex items-start gap-2 text-sm">
             <Icon d={I.shieldCheck} class="text-accent-text mt-0.5 size-4 shrink-0" />
             {t("keep.yes")}
           </p>
         )}
-        {kept.value === false && (
+        {import.meta.env.PUBLIC_APP !== "1" && kept.value === false && (
           <div class="text-muted space-y-2 text-sm">
             <p class="flex items-start gap-2">
               <Icon d={I.info} class="mt-0.5 size-4 shrink-0" />
@@ -413,6 +412,32 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
         </ol>
         <p class="bg-warn-soft text-warn rounded-xl p-3 text-sm">{t("iphone")}</p>
       </section>
+
+      {/* ---- Anonymous usage count (src/lib/usage-report.ts) ---- */}
+      {sharing.value !== null && (
+        <section class="card space-y-3 p-4 sm:p-6" aria-labelledby="share-title">
+          <h2 id="share-title" class="flex items-center gap-2 text-lg font-semibold">
+            <Icon d={I.trendingUp} class="text-accent-text size-5" />
+            {t("share.title")}
+          </h2>
+          <p class="text-muted">{t("share.text")}</p>
+          {/* Same look as Toggle in document/fields.tsx, without loading that module here. */}
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium select-none">
+            <input
+              type="checkbox"
+              checked={sharing.value}
+              onChange={(e) => {
+                const on = e.currentTarget.checked;
+                storage.setSharingOff(!on);
+                sharing.value = on;
+              }}
+              class="peer sr-only"
+            />
+            <span class="bg-line-strong peer-checked:bg-accent relative h-6 w-11 shrink-0 rounded-full transition peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-(--c-accent) after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
+            {t("share.toggle")}
+          </label>
+        </section>
+      )}
 
       {/* ---- Delete everything ---- */}
       {list && list.length > 0 && (

@@ -1,0 +1,125 @@
+---
+/**
+ * More tab of the phone app: language, dark mode, your data, feedback and about.
+ * The language links and the dark mode switch are handled in islands/app/shell.ts.
+ */
+import Icon from "../static/Icon.astro";
+import Logo from "../static/Logo.astro";
+import { createT, localePath, type Locale } from "../../i18n/t";
+import type { IconName } from "../icons";
+import AppLayout from "./AppLayout.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = createT(locale);
+const languages: { locale: Locale; label: string }[] = [
+  { locale: "en", label: "English" },
+  { locale: "hi", label: "हिंदी" },
+];
+const links: { href: string; icon: IconName; title: string; note: string }[] = [
+  {
+    href: localePath(locale, "/my-data"),
+    icon: "save",
+    title: t("nav.myData"),
+    note: t("app.more.dataNote"),
+  },
+  {
+    href: localePath(locale, "/feedback"),
+    icon: "edit",
+    title: t("nav.feedback"),
+    note: t("app.more.feedbackNote"),
+  },
+];
+---
+
+<AppLayout
+  locale={locale}
+  path="/more"
+  title={`${t("app.tab.more")} · ${t("site.name")}`}
+  heading={t("app.tab.more")}
+  tab="more"
+>
+  <div class="mx-auto max-w-3xl space-y-6 px-4 pt-4 pb-8">
+    <section>
+      <h2 class="text-muted px-1 text-sm font-semibold">{t("app.more.settings")}</h2>
+      <div class="card divide-line mt-2 divide-y">
+        <div class="flex min-h-16 items-center gap-3 px-4 py-3">
+          <span class="bg-accent-soft text-accent-text flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <Icon name="languages" class="size-5" />
+          </span>
+          <span class="flex-1 font-medium">{t("app.more.language")}</span>
+          <span class="bg-surface-2 flex rounded-xl p-1">
+            {languages.map((l) => (
+              <a
+                href={localePath(l.locale, "/more")}
+                data-lang={l.locale}
+                data-astro-history="replace"
+                lang={l.locale}
+                aria-current={l.locale === locale ? "true" : undefined}
+                class="text-muted aria-[current=true]:bg-surface aria-[current=true]:text-ink flex min-h-10 items-center rounded-lg px-3 text-sm font-semibold aria-[current=true]:shadow-(--shadow-card)"
+              >
+                {l.label}
+              </a>
+            ))}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          role="switch"
+          aria-checked="false"
+          data-theme-toggle
+          class="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left"
+        >
+          <span class="bg-accent-soft text-accent-text flex size-10 shrink-0 items-center justify-center rounded-xl">
+            <Icon name="moon" class="size-5" />
+          </span>
+          <span class="flex-1 font-medium">{t("app.more.dark")}</span>
+          <span class="bg-line-strong dark:bg-accent relative h-7 w-12 shrink-0 rounded-full transition-colors">
+            <span class="bg-surface absolute top-1 left-1 size-5 rounded-full shadow transition-transform dark:translate-x-5"></span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <ul class="card divide-line divide-y overflow-hidden">
+      {links.map((link) => (
+        <li>
+          <a
+            href={link.href}
+            class="active:bg-surface-2 flex min-h-16 items-center gap-3 px-4 py-3"
+          >
+            <span class="bg-accent-soft text-accent-text flex size-10 shrink-0 items-center justify-center rounded-xl">
+              <Icon name={link.icon} class="size-5" />
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="block font-medium">{link.title}</span>
+              <span class="text-muted block text-sm">{link.note}</span>
+            </span>
+            <Icon name="chevronRight" class="text-muted size-4 shrink-0" />
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <section>
+      <h2 class="text-muted px-1 text-sm font-semibold">{t("app.more.about")}</h2>
+      <div class="card mt-2 space-y-3 p-4">
+        <div class="flex items-center gap-3">
+          <Logo class="size-10 shrink-0" />
+          <div>
+            <p class="font-semibold">{t("site.name")}</p>
+            <p class="text-muted text-sm">
+              {t("app.more.version")} <span data-app-version>1.0</span>
+            </p>
+          </div>
+        </div>
+        <p class="text-muted text-sm leading-relaxed">{t("footer.note")}</p>
+        <p class="text-muted text-xs leading-relaxed">{t("footer.disclaimer")}</p>
+      </div>
+    </section>
+  </div>
+</AppLayout>
