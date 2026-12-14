@@ -10,8 +10,19 @@ import GratuityCalc from "../../islands/calc/GratuityCalc";
 import MarginCalc from "../../islands/calc/MarginCalc";
 import PfCalc from "../../islands/calc/PfCalc";
 import UpiQr from "../../islands/calc/UpiQr";
+import IncomeTaxCalc from "../../islands/calc/IncomeTaxCalc";
+import HraCalc from "../../islands/calc/HraCalc";
+import AdvanceTaxCalc from "../../islands/calc/AdvanceTaxCalc";
+import BillSplitCalc from "../../islands/calc/BillSplitCalc";
+import ShoppingCalc from "../../islands/calc/ShoppingCalc";
+import SavingsCalc from "../../islands/calc/SavingsCalc";
+import InterestCalc from "../../islands/calc/InterestCalc";
+import PercentCalc from "../../islands/calc/PercentCalc";
+import AgeCalc from "../../islands/calc/AgeCalc";
+import DateCalc from "../../islands/calc/DateCalc";
+import { SAVE_KEYS } from "../../islands/ui/save-keys";
 import { CALCULATOR_PAGES } from "../../../data/pages/calculators";
-import type { Locale } from "../../../i18n/t";
+import { localePath, pickMessages, type Locale } from "../../../i18n/t";
 
 interface Props {
   locale: Locale;
@@ -22,7 +33,23 @@ const { locale, toolId } = Astro.props;
 const { page, ui } = CALCULATOR_PAGES[toolId]![locale];
 const p = { ui, locale };
 // Tools with a schedule table below the result use the full width.
-const wide = ["emi", "depreciation", "ctc-in-hand", "pf"].includes(toolId);
+const wide = [
+  "emi",
+  "depreciation",
+  "ctc-in-hand",
+  "pf",
+  "advance-tax",
+  "sip",
+  "fd",
+  "rd",
+  "ppf",
+  "shopping-list",
+].includes(toolId);
+// The shopping list is kept on the device: its save status links to the "Your data" page.
+const saving = {
+  saveUi: pickMessages(locale, SAVE_KEYS),
+  dataHref: localePath(locale, "/my-data"),
+};
 ---
 
 <ToolLayout locale={locale} toolId={toolId} content={page} wide={wide}>
@@ -36,4 +63,17 @@ const wide = ["emi", "depreciation", "ctc-in-hand", "pf"].includes(toolId);
   {toolId === "ctc-in-hand" && <CtcCalc client:load {...p} />}
   {toolId === "gratuity" && <GratuityCalc client:load {...p} />}
   {toolId === "pf" && <PfCalc client:load {...p} />}
+  {toolId === "income-tax" && <IncomeTaxCalc client:load {...p} />}
+  {toolId === "hra" && <HraCalc client:load {...p} />}
+  {toolId === "advance-tax" && <AdvanceTaxCalc client:load {...p} />}
+  {toolId === "bill-split" && <BillSplitCalc client:load {...p} />}
+  {toolId === "shopping-list" && <ShoppingCalc client:load {...p} {...saving} />}
+  {toolId === "sip" && <SavingsCalc client:load {...p} kind="sip" />}
+  {toolId === "fd" && <SavingsCalc client:load {...p} kind="fd" />}
+  {toolId === "rd" && <SavingsCalc client:load {...p} kind="rd" />}
+  {toolId === "ppf" && <SavingsCalc client:load {...p} kind="ppf" />}
+  {toolId === "interest" && <InterestCalc client:load {...p} />}
+  {toolId === "percentage" && <PercentCalc client:load {...p} />}
+  {toolId === "age" && <AgeCalc client:load {...p} />}
+  {toolId === "date-calculator" && <DateCalc client:load {...p} />}
 </ToolLayout>

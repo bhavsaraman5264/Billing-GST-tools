@@ -8,6 +8,7 @@
  *   counter:<docType>:<fy>     last invoice number used in a financial year, e.g. 2026-27
  *   profile                    business details reused on every new document
  *   hr-letter, salary, rent    HR letter, salary slip and rent receipt forms
+ *   shopping                   the shopping list with prices (shopping-list calculator)
  *   prefs                      paper size, PDF language
  *   usage                      which tools are used most, for Home's shortcuts (usage.ts)
  *   image:<id>                 a logo or signature, stored once (see stored-images.ts)
@@ -25,6 +26,7 @@ export type EntryKind =
   | { kind: "hr-letter" }
   | { kind: "salary" }
   | { kind: "rent" }
+  | { kind: "shopping" }
   | { kind: "prefs" }
   | { kind: "usage" }
   | { kind: "image"; id: string };
@@ -38,6 +40,7 @@ export const IMAGE_FIELDS: Record<EntryKindName, readonly string[]> = {
   "hr-letter": ["logo", "signature"],
   salary: ["logo"],
   rent: ["signature"],
+  shopping: [],
   counter: [],
   prefs: [],
   usage: [],
@@ -57,6 +60,8 @@ export function entryKind(name: string): EntryKind | null {
       return { kind: "salary" };
     case "rent":
       return { kind: "rent" };
+    case "shopping":
+      return { kind: "shopping" };
     case "prefs":
       return { kind: "prefs" };
     case "usage":

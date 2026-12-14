@@ -383,6 +383,110 @@ errs = await withPage(390, async (p) => {
 });
 check("Salary calculators no JS errors", !errs.length, errs.join(" | "));
 
+// ---------- Income tax calculators ----------
+errs = await withPage(390, async (p) => {
+  await go(p, "/income-tax-calculator");
+  check("Income tax: ₹15 lakh salary → ₹97,500 in the new regime", await has(p, "₹97,500.00"));
+  check(
+    "Income tax: new regime saves ₹1,05,300",
+    await has(p, "New regime saves you ₹1,05,300.00"),
+  );
+  await p.getByLabel("HRA exemption").fill("300000");
+  await p.getByLabel("Home loan interest (own house)").fill("200000");
+  await p.getByLabel("NPS, own contribution (80CCD(1B))").fill("50000");
+  check("Income tax: big deductions make the old regime win", await has(p, /Old regime saves you/));
+  await go(p, "/hra-calculator");
+  check("HRA: ₹50,000 basic, ₹22,000 rent → ₹17,000 tax-free", await has(p, "₹17,000.00"));
+  check("HRA: and ₹2,04,000 a year", await has(p, "₹2,04,000.00 a year"));
+  await pick(p, "Any other city");
+  await p.getByLabel("Rent paid").fill("40000");
+  check("HRA: 40% of basic outside the 8 cities → ₹20,000", await has(p, "₹20,000.00"));
+  await go(p, "/advance-tax-calculator");
+  check("Advance tax: ₹1 lakh tax, nothing paid → ₹5,050 interest", await has(p, "₹5,050.00"));
+  check("Advance tax: four instalments", (await p.locator("table tbody tr").count()) === 4);
+  await p.getByLabel("Tax for the year").fill("9000");
+  check("Advance tax: below ₹10,000 is not needed", await has(p, /don't need to pay advance tax/));
+  await go(p, "/income-tax-calculators");
+  check(
+    "Income tax category lists its tools",
+    (await p.getByRole("link", { name: /HRA Exemption Calculator/ }).count()) > 0,
+  );
+  await go(p, "/hi/income-tax-calculator");
+  check("Income tax page in Hindi", await has(p, "नई व्यवस्था"));
+});
+check("Income tax calculators no JS errors", !errs.length, errs.join(" | "));
+
+// ---------- Everyday calculators ----------
+errs = await withPage(390, async (p) => {
+  await go(p, "/bill-split-calculator");
+  check("Split: ₹2,400 among 3 → ₹800 each", await has(p, "₹800.00"));
+  check("Split: the others pay the payer back", await has(p, "Person 2 pays Person 1 ₹800.00"));
+  await p.getByLabel("Person 1", { exact: true }).fill("Asha");
+  await pick(p, "By items");
+  await p.getByLabel("Item 1", { exact: true }).fill("Pizza");
+  await p.getByLabel("Price").fill("600");
+  check("Split: an item nobody is ticked for is shared → ₹200 each", await has(p, "₹200.00"));
+  await p.getByRole("button", { name: "Asha", exact: true }).click();
+  check(
+    "Split: ticking one person gives them the whole item",
+    await has(p, /Asha.*₹600\.00|₹600\.00/),
+  );
+});
+check("Bill split no JS errors", !errs.length, errs.join(" | "));
+
+errs = await withPage(390, async (p) => {
+  await go(p, "/shopping-list-calculator");
+  check("Shopping: 750 g at ₹40/kg is ₹30", await has(p, "= ₹30.00"));
+  check("Shopping: sample list totals ₹474", await has(p, "₹474.00"));
+  check("Shopping: 1 kg pack is cheaper (₹210 vs ₹225 a kg)", await has(p, "₹225.00 per kg"));
+  await p.getByLabel("Item 1", { exact: true }).fill("Pyaaz");
+  await p.getByLabel("Budget (optional)").fill("400");
+  check("Shopping: over budget by ₹74", await has(p, "₹74.00"));
+  await p.getByText("Saved on this device").first().waitFor({ timeout: 5000 });
+  await p.reload({ waitUntil: "networkidle" });
+  check(
+    "Shopping: the list is still there after closing the page",
+    (await p.getByLabel("Item 1", { exact: true }).inputValue()) === "Pyaaz",
+  );
+  await p.getByRole("button", { name: "Clear list" }).click();
+  check("Shopping: clearing empties the list", await has(p, "0 items"));
+  await p.getByRole("button", { name: "Undo clear" }).click();
+  check("Shopping: undo brings it back", await has(p, "₹474.00"));
+});
+check("Shopping list no JS errors", !errs.length, errs.join(" | "));
+
+errs = await withPage(1280, async (p) => {
+  await go(p, "/sip-calculator");
+  check("SIP: ₹5,000 a month at 12% for 10 years → ₹11,61,695.38", await has(p, "₹11,61,695.38"));
+  const csv = await download(p, p.getByRole("button", { name: "Download CSV" }));
+  check("SIP: table downloads as CSV", csv === "sip-growth.csv", csv);
+  await go(p, "/fd-calculator");
+  check("FD: ₹1 lakh at 7% for 5 years, quarterly → ₹1,41,477.82", await has(p, "₹1,41,477.82"));
+  await go(p, "/rd-calculator");
+  check("RD: ₹5,000 a month at 7% for 5 years → ₹3,59,663.95", await has(p, "₹3,59,663.95"));
+  await go(p, "/ppf-calculator");
+  check("PPF: ₹1.5 lakh a year for 15 years → ₹40,68,208", await has(p, "₹40,68,208.00"));
+  await go(p, "/interest-calculator");
+  check("Byaj: ₹1 lakh at ₹2 per ₹100 a month for a year → ₹24,000", await has(p, "₹24,000.00"));
+  await go(p, "/percentage-calculator");
+  check("Percent: 15% of 2,000 is 300", await has(p, "15% of 2,000 is 300."));
+  await go(p, "/age-calculator");
+  await p.getByLabel("Date of birth").fill("1990-05-15");
+  await p.getByLabel("Age on").fill("2026-12-13");
+  check("Age: 36 years 6 months 28 days", await has(p, "36 years 6 months 28 days"));
+  await go(p, "/date-calculator");
+  await p.getByLabel("From", { exact: true }).fill("2026-12-01");
+  await p.getByLabel("To", { exact: true }).fill("2026-12-31");
+  check("Dates: 1 to 31 December is 30 days", await has(p, /^30 days$/));
+  check("Dates: 26 days without Sundays", await has(p, /^26 days$/));
+  await go(p, "/everyday-calculators");
+  check(
+    "Everyday category lists its tools",
+    (await p.getByRole("link", { name: /Bill Split Calculator/ }).count()) > 0,
+  );
+});
+check("Everyday calculators no JS errors", !errs.length, errs.join(" | "));
+
 // Site chrome: theme persists, language switch keeps the page, search keyboard
 errs = await withPage(1366, async (p) => {
   await go(p, "/gst-calculator");

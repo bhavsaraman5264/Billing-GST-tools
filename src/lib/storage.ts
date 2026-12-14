@@ -34,7 +34,10 @@ import {
   refsIn,
   unpackImages,
 } from "./stored-images";
+import type { ShoppingItem } from "./everyday/shopping";
+import { isUnit, type Unit } from "./everyday/units";
 import { logger } from "./log";
+import type { Paise } from "./money";
 import { addUse, type Usage, type UseKind } from "./usage";
 import { addShare, EMPTY_SHARE, type ShareState } from "./usage-report";
 
@@ -307,6 +310,37 @@ export function saveRent(draft: RentDraft): boolean {
   return writeItem("rent", "rent", draft);
 }
 
+// ---------- Shopping list ----------
+
+const ShoppingItemSchema = v.object({
+  id: v.string(),
+  name: Str,
+  qty: v.pipe(v.number(), v.minValue(0)),
+  unit: v.custom<Unit>(isUnit),
+  rate: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  rateUnit: v.custom<Unit>(isUnit),
+  done: v.optional(v.boolean(), false),
+});
+
+const ShoppingSchema = v.object({
+  items: v.array(ShoppingItemSchema),
+  budget: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)), 0),
+});
+
+export interface ShoppingList {
+  items: ShoppingItem[];
+  budget: Paise;
+}
+
+export function loadShopping(): ShoppingList | null {
+  const parsed = v.safeParse(ShoppingSchema, read("shopping"));
+  return parsed.success ? parsed.output : null;
+}
+
+export function saveShopping(list: ShoppingList): boolean {
+  return write("shopping", list);
+}
+
 // ---------- Preferences ----------
 
 export interface Prefs {
@@ -545,6 +579,10 @@ function cleanItem(name: string, value: unknown): unknown {
     case "rent": {
       const rent = v.safeParse(RentSchema, value);
       return rent.success ? rent.output : undefined;
+    }
+    case "shopping": {
+      const list = v.safeParse(ShoppingSchema, value);
+      return list.success ? list.output : undefined;
     }
     case "usage": {
       const usage = v.safeParse(UsageSchema, value);

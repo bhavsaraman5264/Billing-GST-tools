@@ -1,6 +1,6 @@
 /**
  * Feedback form logic (pure). The form posts to our own server (SERVER.url + "/report", see
- * D:\GSTIN-Project-server), which emails it to support. No name or email is asked. This is the
+ * D:\app-server, settings apps\gst), which emails it to support. No name or email is asked. This is the
  * only place the site sends user-typed text off the device.
  */
 

@@ -14,9 +14,23 @@ yarn-error.log*
 pnpm-debug.log*
 
 
-# environment variables
+# Secrets: never in git (the GitHub repo is public). The pre-commit hook and `npm run secrets`
+# (scripts/check-secrets.ts) also stop them if one is added with `git add -f`.
 .env
-.env.production
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+keystore.properties
+signing.properties
+google-services.json
+GoogleService-Info.plist
+.dev.vars
+stats.local.json
 
 # macOS-specific files
 .DS_Store

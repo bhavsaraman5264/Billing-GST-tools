@@ -94,6 +94,8 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
         return t("item.salary");
       case "rent":
         return t("item.rent");
+      case "shopping":
+        return t("item.shopping");
       case "usage":
         return t("item.usage");
       case "image":
@@ -365,6 +367,7 @@ export default function DataManager({ locale, ui, docNames, invoiceHref }: Props
               {summary.hrLetter && <li>{t("item.hrLetter")}</li>}
               {summary.salary && <li>{t("item.salary")}</li>}
               {summary.rent && <li>{t("item.rent")}</li>}
+              {summary.shopping && <li>{t("item.shopping")}</li>}
               {summary.images > 0 && <li>{t("item.images", { n: summary.images })}</li>}
               {summary.counters > 0 && <li>{t("item.counters", { n: summary.counters })}</li>}
             </ul>

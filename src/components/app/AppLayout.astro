@@ -26,7 +26,7 @@ interface Props {
   title: string;
   /** Title in the app bar. */
   heading: string;
-  /** Tab screens show the tab bar. */
+  /** The main screen (AppMain), open on this tab: its panels scroll, under a floating tab bar. */
   tab?: TabId;
   /** Other screens show a back arrow; this is where it goes when there is no earlier screen. */
   back?: string;
@@ -64,7 +64,11 @@ const animation = tab
     <ClientRouter />
   </head>
   <body>
-    <div class="flex min-h-dvh flex-col" transition:name="screen" transition:animate={animation}>
+    <div
+      class:list={["flex flex-col", tab ? "relative h-dvh overflow-hidden" : "min-h-dvh"]}
+      transition:name="screen"
+      transition:animate={animation}
+    >
       <header class="border-line bg-surface sticky top-0 z-40 border-b pt-[env(safe-area-inset-top)]">
         <div class="mx-auto flex h-14 max-w-7xl items-center gap-1 px-2">
           {back ? (
@@ -85,7 +89,7 @@ const animation = tab
       </header>
 
       {/* Without the tab bar, keep the end of the screen above the phone's gesture bar. */}
-      <main id="main" class:list={["flex-1", !tab && "pb-[env(safe-area-inset-bottom)]"]}>
+      <main id="main" class:list={["flex-1", tab ? "min-h-0" : "pb-[env(safe-area-inset-bottom)]"]}>
         <slot />
       </main>
 

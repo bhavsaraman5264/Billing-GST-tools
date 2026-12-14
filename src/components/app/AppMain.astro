@@ -1,0 +1,69 @@
+---
+/**
+ * The phone app's main screen: the five tabs side by side, swiped or tapped
+ * (islands/app/pager.ts). Every tab's page renders this screen, opened on its own tab, so a
+ * back arrow or a restart lands on the right tab. Tabs not on screen are inert.
+ */
+import Icon from "../static/Icon.astro";
+import { createT, localePath, type Locale } from "../../i18n/t";
+import AppHome from "./AppHome.astro";
+import AppLayout from "./AppLayout.astro";
+import AppMore from "./AppMore.astro";
+import ToolSections from "./ToolSections.astro";
+import { listSections, TABS, type TabId } from "./tabs";
+
+interface Props {
+  locale: Locale;
+  tab: TabId;
+}
+
+const { locale, tab } = Astro.props;
+const t = createT(locale);
+const site = t("site.name");
+const panels = TABS.map((x) => {
+  const heading = x.id === "home" ? site : t(x.label);
+  return { ...x, heading, title: x.id === "home" ? site : `${heading} · ${site}` };
+});
+const index = TABS.findIndex((x) => x.id === tab);
+const open = panels[index]!;
+---
+
+<AppLayout locale={locale} path={open.path} title={open.title} heading={open.heading} tab={tab}>
+  <button
+    slot="actions"
+    type="button"
+    data-open-search
+    class="btn-ghost text-ink size-11 shrink-0 px-0"
+    aria-label={t("nav.searchShort")}
+  >
+    <Icon name="search" class="size-6" />
+  </button>
+
+  <div data-pager class="h-full overflow-hidden">
+    <div
+      data-pager-track
+      class="flex h-full will-change-transform"
+      style={`transform:translate3d(${-index * 100}%,0,0)`}
+    >
+      {panels.map((panel, i) => (
+        <section
+          data-panel={panel.id}
+          data-heading={panel.heading}
+          data-title={panel.title}
+          data-href={localePath(locale, panel.path)}
+          aria-label={panel.heading}
+          inert={i !== index}
+          class="h-full w-full shrink-0 touch-pan-y overflow-y-auto overscroll-y-contain pb-[calc(6rem+env(safe-area-inset-bottom))]"
+        >
+          {panel.id === "home" ? (
+            <AppHome locale={locale} />
+          ) : panel.id === "more" ? (
+            <AppMore locale={locale} />
+          ) : (
+            <ToolSections locale={locale} sections={listSections(locale, panel.id)} />
+          )}
+        </section>
+      ))}
+    </div>
+  </div>
+</AppLayout>

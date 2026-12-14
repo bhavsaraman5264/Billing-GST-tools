@@ -17,8 +17,11 @@ const CALC_BUDGET = 20 * KB;
 /** Home, lists, feedback, your data. */
 const OTHER_BUDGET = 30 * KB;
 const FORM_CATEGORIES = new Set(["Bills", "HR"]);
-/** Tools in calculator categories that are really form tools (file import, big tables). */
-const FORM_TOOLS = new Set(["gstr2b-match", "gstr1-3b"]);
+/**
+ * Tools in calculator categories that are really form tools (file import, big tables, a list
+ * saved on the device: the shopping list loads storage.ts and its schemas).
+ */
+const FORM_TOOLS = new Set(["gstr2b-match", "gstr1-3b", "shopping-list"]);
 /** Calculators that live in a form-tool category (HR) but must meet the calculator budget. */
 const CALC_TOOLS = new Set(["ctc-in-hand", "gratuity", "pf"]);
 const ON_DEMAND = new Set(["search", "later"]);

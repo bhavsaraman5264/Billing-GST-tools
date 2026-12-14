@@ -3,8 +3,10 @@
  * loads, so these listeners serve every screen:
  *   - the theme stays applied when a screen changes (each screen's HTML starts as "light"),
  *     and the status bar icons follow it
- *   - Android back button: close an open sheet, else go back a screen, else leave a tab for
- *     Home, else close the app
+ *   - the main screen's swipe tabs (./pager.ts)
+ *   - Android back button: close an open sheet; on the main screen go to Home, and from Home
+ *     send the app to the background (it stays open, so it comes back at once); elsewhere go
+ *     back a screen
  *   - the app bar's back arrow goes back in history when there is an earlier screen
  *   - "?" opens the help sheet; a tap on the dimmed area closes it
  *   - More tab: the language links remember the choice, the dark mode switch, the app version
@@ -13,6 +15,7 @@
 import { App } from "@capacitor/app";
 import { SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { navigate } from "astro:transitions/client";
+import { activePager, startPager } from "./pager";
 
 const root = document.documentElement;
 
@@ -51,17 +54,14 @@ function depth(): number {
   return (history.state as { index?: number } | null)?.index ?? 0;
 }
 
-function onHome(): boolean {
-  return ["/", "/index.html", "/hi.html"].includes(location.pathname);
-}
-
 function onBack(): void {
   const sheet = document.querySelector<HTMLDialogElement>("dialog[open]");
+  const pager = activePager();
   if (sheet) sheet.close();
+  else if (pager && pager.index > 0) pager.go(0);
+  else if (pager) void App.minimizeApp().catch(() => {});
   else if (depth() > 0) history.back();
-  else if (!onHome())
-    void navigate(root.lang.startsWith("hi") ? "/hi.html" : "/", { history: "replace" });
-  else void App.exitApp();
+  else void navigate(root.lang.startsWith("hi") ? "/hi.html" : "/", { history: "replace" });
 }
 
 let version = "";
@@ -114,6 +114,7 @@ export function startAppShell(): void {
   });
   // After every screen change, and once at start.
   document.addEventListener("astro:page-load", () => {
+    startPager();
     showTheme();
     showVersion();
     countToolOpen();

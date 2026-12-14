@@ -1,9 +1,10 @@
 /**
- * The phone app's bottom tabs (PUBLIC_APP build only). Every other screen is "pushed" on top of
- * a tab and has a back arrow instead of the tab bar.
+ * The phone app's bottom tabs (PUBLIC_APP build only). All five live side by side on one main
+ * screen (AppMain) and swipe; every other screen is "pushed" on top of it and has a back arrow
+ * instead of the tab bar.
  */
-import { categoryById, type CategoryId, type Tool } from "../../data/tools";
-import type { MessageKey } from "../../i18n/t";
+import { categoryById, TOOLS, toolsIn, type CategoryId, type Tool } from "../../data/tools";
+import { createT, type Locale, type MessageKey } from "../../i18n/t";
 import type { IconName } from "../icons";
 
 export type TabId = "home" | "bills" | "gst" | "calc" | "more";
@@ -21,7 +22,7 @@ export const TABS: readonly { id: TabId; path: string; icon: IconName; label: Me
 export const TAB_CATEGORIES = {
   bills: ["documents"],
   gst: ["gst"],
-  calc: ["business", "hr"],
+  calc: ["business", "tax", "everyday", "hr"],
 } as const satisfies Partial<Record<TabId, readonly CategoryId[]>>;
 
 /**
@@ -64,4 +65,34 @@ export function tabOf(tool: Tool): TabId {
     (TAB_CATEGORIES[id] as readonly CategoryId[]).includes(tool.category),
   );
   return tab ?? "home";
+}
+
+/** The tab whose page is `path`, if any: those pages all render the main screen. */
+export function tabAt(path: string): TabId | undefined {
+  return TABS.find((t) => t.path === path)?.id;
+}
+
+export interface ToolSection {
+  title: string;
+  tools: Tool[];
+}
+
+/** What a list tab (or one category opened from search) shows: live tools, in sections. */
+export function listSections(
+  locale: Locale,
+  source: keyof typeof TAB_CATEGORIES | CategoryId,
+): ToolSection[] {
+  const t = createT(locale);
+  const live = (tools: readonly Tool[]) => tools.filter((tool) => tool.live);
+  if (source === "gst")
+    return GST_GROUPS.map((g) => ({
+      title: t(g.title),
+      tools: live(g.ids.flatMap((id) => TOOLS.filter((tool) => tool.id === id))),
+    }));
+  const categories: readonly CategoryId[] =
+    source === "bills" || source === "calc" ? TAB_CATEGORIES[source] : [source];
+  return categories.map(categoryById).map((c) => ({
+    title: c.name[locale],
+    tools: live(toolsIn(c.id)),
+  }));
 }

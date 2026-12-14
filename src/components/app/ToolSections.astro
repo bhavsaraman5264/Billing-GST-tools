@@ -1,0 +1,47 @@
+---
+/**
+ * A list of tools in sections (listSections in ./tabs): the Bills, GST and Calculators tabs,
+ * and one category opened from search.
+ */
+import Icon from "../static/Icon.astro";
+import { localePath, type Locale } from "../../i18n/t";
+import type { ToolSection } from "./tabs";
+
+interface Props {
+  locale: Locale;
+  sections: ToolSection[];
+}
+
+const { locale, sections } = Astro.props;
+---
+
+<div class="mx-auto max-w-3xl space-y-6 px-4 pt-4 pb-8">
+  {sections.map((section) => (
+    <section>
+      {sections.length > 1 && (
+        <h2 class="text-muted px-1 text-sm font-semibold">{section.title}</h2>
+      )}
+      <ul class="card divide-line mt-2 divide-y overflow-hidden">
+        {section.tools.map((tool) => (
+          <li>
+            <a
+              href={localePath(locale, tool.path)}
+              class="active:bg-surface-2 flex min-h-16 items-center gap-3 px-4 py-3"
+            >
+              <span class="bg-accent-soft text-accent-text flex size-10 shrink-0 items-center justify-center rounded-xl">
+                <Icon name={tool.icon} class="size-5" />
+              </span>
+              <span class="min-w-0 flex-1">
+                <span class="block leading-snug font-medium">{tool.name[locale]}</span>
+                <span class="text-muted mt-0.5 line-clamp-2 block text-sm">
+                  {tool.description[locale]}
+                </span>
+              </span>
+              <Icon name="chevronRight" class="text-muted size-4 shrink-0" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>

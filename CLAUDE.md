@@ -20,7 +20,8 @@ Node 26 (`.nvmrc`).
 | `npm run check`                 | Type check (`astro check`)                                                                                  |
 | `npm run build`                 | Type check + static build to `dist/`                                                                        |
 | `npm run format`                | Prettier                                                                                                    |
-| `npm run ci`                    | format check + tests + build + JS budget (run before a PR)                                                  |
+| `npm run ci`                    | format check + secrets check + tests + build + JS budget (run before a PR)                                  |
+| `npm run secrets`               | Looks for API keys, passwords and signing keys in every file in git (`scripts/check-secrets.ts`)            |
 | `npm run budget`                | Up-front JS per page vs budgets (after `npm run build`; `--report` lists every page)                        |
 | `npm run test:e2e`              | Uses every tool in a real browser (needs `npm run dev` running)                                             |
 | `node scripts/e2e-storage.mjs`  | Saving on the device: close-tab save, failed save, backup → clear → restore, old-format migration           |
@@ -50,17 +51,20 @@ tests/                     Vitest tests for src/lib
   (5) and (6) disagree.
 - **Add a document type:** add it to `DOC_TYPES`, `DOC_CONFIG`, `DOC_LABELS`, `DOC_TOOL_IDS` and
   `data/pages/documents.ts`. The shared engine (form, preview, PDF) handles the rest.
-- **Add a calculator** (business or salary): logic in `src/lib/business/` or `src/lib/hr/` with
-  tests, an island in `islands/calc/` built from `layout.tsx`, `inputs.tsx`, `table.tsx` (import
-  only what it uses), copy + labels in `data/pages/business-calcs.ts` or `salary-calcs.ts`, a line
+- **Add a calculator** (business, salary, income tax or everyday): logic in `src/lib/business/`,
+  `src/lib/hr/` or `src/lib/everyday/` with tests, an island in `islands/calc/` built from
+  `layout.tsx`, `inputs.tsx`, `table.tsx` (import only what it uses), copy + labels in
+  `data/pages/business-calcs.ts`, `salary-calcs.ts`, `tax-calcs.ts` or `everyday-calcs.ts`, a line
   in `CalcToolPage.astro`, and the catalog entry. It is registered automatically from
-  `data/pages/calculators.ts`. Add its checks to `scripts/e2e-tools.mjs`.
+  `data/pages/calculators.ts`. Add its checks to `scripts/e2e-tools.mjs`. Watch for shared chunks:
+  a module imported by two islands becomes its own chunk, which can push a page over 20 KB (why
+  `hr/tax-regimes.ts` repeats the new-regime numbers instead of importing `income-tax.ts`).
 - Tax and payroll rules (tax slabs, PF ceiling, ESI, gratuity) live in `src/lib/hr/*.ts` with the
   date they apply from in the header comment. When a Budget or notification changes them, update
   the constants and their tests, and the "rules as of" note in `data/pages/salary-calcs.ts`.
 - PDFs: `src/lib/pdf/render.ts` (pdf-lib + fontkit, shapes Devanagari). Fonts are subset by
   `scripts/subset-fonts.mjs` from `fonts-src/` into `public/fonts/`. The renderer is lazy-loaded.
-- Our server: one Cloudflare Worker in `D:\GSTIN-Project-server` (its own README), address in
+- Our server: one Cloudflare Worker from `D:\app-server` (shared by all apps; ours is `apps/gst`, see its README), address in
   `SERVER_URL` in `src/config/site.ts` (no key, nothing secret in the site or the app).
   - Feedback: `/feedback` posts `buildReport()` (`src/lib/feedback.ts`) to `/report`; the server
     mails it to support through Resend. No name or email field. It is the only place the site sends
@@ -78,6 +82,8 @@ tests/                     Vitest tests for src/lib
   in a component) with `useAutosave` (`islands/ui/use-autosave.ts`, timing in `src/lib/autosave.ts`):
   0.3 s after typing stops, at least every 2 s while typing, and at once when the page is hidden
   or closed. Show `<SaveStatus>`; a failed save must be visible (STO-01), never a silent "Saved".
+  Islands built with hooks (no signals) use `useAutosaveValue` (`islands/ui/use-autosave-value.ts`,
+  same timing); the shopping list does.
   Logos and signatures are stored once as `image:<id>` and items hold `img:<id>` references
   (`src/lib/stored-images.ts`); `storage.tidy()` moves old inline images and drops unused ones.
 - Your data page (`/my-data`, `DataManager` island): shows what is saved, backup file, restore,
@@ -139,6 +145,10 @@ tests/                     Vitest tests for src/lib
 - No hardcoded UI text. Use `src/i18n/*.json`, in both English and Hindi.
 - Every tool page has a title, meta description, one H1 and an FAQ.
 - Ask before adding a dependency. Heavy libraries (PDF, QR) must be lazy-loaded with `import()`.
+- No secrets in git: the GitHub repo is public. Keys go in Cloudflare secrets (`wrangler secret put`)
+  or `.env` (ignored); the app signing key and its passwords stay off the repo. `.githooks/pre-commit`
+  (turned on by `npm install`) and `npm run ci` run `scripts/check-secrets.ts`; patterns are in
+  `scripts/secret-scan.ts`. A line that only looks like a key can carry `secret-scan: allow`.
 
 ## Performance budgets
 

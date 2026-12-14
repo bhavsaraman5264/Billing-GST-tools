@@ -297,6 +297,7 @@
   "data.item.hrLetter": "HR letter details",
   "data.item.salary": "Salary slip details",
   "data.item.rent": "Rent receipt details",
+  "data.item.shopping": "Shopping list",
   "data.item.images": "Logos and signatures ({n})",
   "data.item.counters": "Invoice number series ({n})",
   "data.item.countersNote": "Kept so invoice numbers never repeat",

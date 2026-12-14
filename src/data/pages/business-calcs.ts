@@ -6,7 +6,9 @@ const COMMON = {
   hi: { copy: "नतीजा कॉपी करें", copied: "कॉपी हो गया!", csv: "CSV डाउनलोड करें" },
 };
 
-const withCommon = (pages: Record<Locale, CompliancePage>): Record<Locale, CompliancePage> => ({
+export const withCommon = (
+  pages: Record<Locale, CompliancePage>,
+): Record<Locale, CompliancePage> => ({
   en: { ...pages.en, ui: { ...COMMON.en, ...pages.en.ui } },
   hi: { ...pages.hi, ui: { ...COMMON.hi, ...pages.hi.ui } },
 });

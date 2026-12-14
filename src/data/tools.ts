@@ -7,7 +7,7 @@ import type { Locale } from "../lib/words";
  * Tool names/descriptions are content, so they live here in both languages (not in i18n/*.json).
  */
 
-export type CategoryId = "documents" | "gst" | "business" | "hr";
+export type CategoryId = "documents" | "gst" | "business" | "tax" | "everyday" | "hr";
 export type Priority = "L" | "P2" | "P3";
 
 type Text = Record<Locale, string>;
@@ -76,6 +76,28 @@ export const CATEGORIES: readonly Category[] = [
     description: {
       en: "UPI payment QR, profit margin, markup, discount, loan EMI, break-even and depreciation calculators for shops and small businesses.",
       hi: "दुकान और छोटे व्यापार के लिए UPI पेमेंट QR, प्रॉफ़िट मार्जिन, मार्कअप, डिस्काउंट, लोन EMI, ब्रेक-ईवन और डेप्रिसिएशन कैलकुलेटर।",
+    },
+  },
+  {
+    id: "tax",
+    path: "/income-tax-calculators",
+    icon: "fileCheck",
+    name: { en: "Income tax", hi: "इनकम टैक्स" },
+    short: { en: "Tax", hi: "टैक्स" },
+    description: {
+      en: "Income tax for 2026-27 under the old and new regimes, HRA exemption and advance tax instalments with interest.",
+      hi: "2026-27 का इनकम टैक्स पुरानी और नई व्यवस्था में, HRA छूट और एडवांस टैक्स की किस्तें ब्याज के साथ।",
+    },
+  },
+  {
+    id: "everyday",
+    path: "/everyday-calculators",
+    icon: "wallet",
+    name: { en: "Everyday calculators", hi: "रोज़मर्रा के कैलकुलेटर" },
+    short: { en: "Everyday", hi: "रोज़मर्रा" },
+    description: {
+      en: "Split a bill, price a shopping list, SIP, FD, RD and PPF returns, byaj, percentages, age and dates.",
+      hi: "बिल बाँटें, खरीदारी की लिस्ट का हिसाब, SIP, FD, RD और PPF रिटर्न, ब्याज, प्रतिशत, उम्र और तारीखें।",
     },
   },
   {
@@ -812,6 +834,215 @@ const CATALOG: readonly Tool[] = [
       hi: "₹25,000 वेतन सीमा पर EPF योगदान, नियोक्ता का EPF और पेंशन हिस्सा, और रिटायरमेंट तक आपका बैलेंस।",
     },
     keywords: "pf calculator epf eps employer contribution provident fund retirement corpus 25000",
+  },
+
+  // ---------- E. Income tax ----------
+  {
+    id: "income-tax",
+    path: "/income-tax-calculator",
+    category: "tax",
+    icon: "calculator",
+    priority: "P2",
+    live: true,
+    popular: true,
+    name: { en: "Income Tax Calculator 2026-27", hi: "इनकम टैक्स कैलकुलेटर 2026-27" },
+    short: { en: "Income tax", hi: "इनकम टैक्स" },
+    description: {
+      en: "Old vs new regime side by side: tax, cess and surcharge for 2026-27, with 80C, 80D, HRA, NPS and home-loan deductions.",
+      hi: "पुरानी और नई व्यवस्था आमने-सामने: 2026-27 का टैक्स, सेस और सरचार्ज, 80C, 80D, HRA, NPS और होम लोन कटौती के साथ।",
+    },
+    keywords:
+      "income tax calculator old vs new regime 2026-27 tax slab 12 lakh rebate 87a 80c 80d salary itr aaykar",
+  },
+  {
+    id: "hra",
+    path: "/hra-calculator",
+    category: "tax",
+    icon: "home",
+    priority: "P2",
+    live: true,
+    name: { en: "HRA Exemption Calculator", hi: "HRA छूट कैलकुलेटर" },
+    short: { en: "HRA", hi: "HRA" },
+    description: {
+      en: "How much of your house rent allowance is tax-free: 50% in 8 cities from April 2026, 40% elsewhere.",
+      hi: "आपके मकान किराया भत्ते का कितना हिस्सा टैक्स-फ़्री है: अप्रैल 2026 से 8 शहरों में 50%, बाकी जगह 40%।",
+    },
+    keywords:
+      "hra calculator exemption house rent allowance metro bengaluru pune rent receipt 10(13a) kiraya",
+  },
+  {
+    id: "advance-tax",
+    path: "/advance-tax-calculator",
+    category: "tax",
+    icon: "calendar",
+    priority: "P2",
+    live: true,
+    name: { en: "Advance Tax Calculator", hi: "एडवांस टैक्स कैलकुलेटर" },
+    short: { en: "Advance tax", hi: "एडवांस टैक्स" },
+    description: {
+      en: "Advance tax instalments due on 15 June, September, December and March, and the interest on any shortfall.",
+      hi: "15 जून, सितंबर, दिसंबर और मार्च की एडवांस टैक्स किस्तें, और कम भरने पर लगने वाला ब्याज।",
+    },
+    keywords:
+      "advance tax calculator instalment due date 15 december 234c 425 interest shortfall presumptive",
+  },
+
+  // ---------- F. Everyday ----------
+  {
+    id: "bill-split",
+    path: "/bill-split-calculator",
+    category: "everyday",
+    icon: "share",
+    priority: "P2",
+    live: true,
+    popular: true,
+    name: { en: "Bill Split Calculator", hi: "बिल बाँटने का कैलकुलेटर" },
+    short: { en: "Split bill", hi: "बिल बाँटें" },
+    description: {
+      en: "Split a restaurant, trip or flat bill equally or by what each person had, and see who pays whom.",
+      hi: "होटल, ट्रिप या फ़्लैट का बिल बराबर या हर किसी के खाए के हिसाब से बाँटें, और देखें कौन किसे कितना दे।",
+    },
+    keywords:
+      "bill split calculator splitwise share expense trip restaurant hisab dosto ka kharcha batwara",
+  },
+  {
+    id: "shopping-list",
+    path: "/shopping-list-calculator",
+    category: "everyday",
+    icon: "cart",
+    priority: "P2",
+    live: true,
+    popular: true,
+    name: { en: "Shopping List Calculator", hi: "खरीदारी लिस्ट कैलकुलेटर" },
+    short: { en: "Shopping", hi: "खरीदारी" },
+    description: {
+      en: "Price your monthly grocery list: 750 g at ₹40 a kg, 2 dozen at ₹5 a piece. Running total, budget and which pack is cheaper.",
+      hi: "महीने की राशन लिस्ट का हिसाब: ₹40 किलो वाला 750 ग्राम, ₹5 वाले 2 दर्जन। कुल रकम, बजट और कौन-सा पैक सस्ता है।",
+    },
+    keywords:
+      "shopping list calculator grocery kirana ration monthly budget price per kg gram rate calculator mall sabzi",
+  },
+  {
+    id: "sip",
+    path: "/sip-calculator",
+    category: "everyday",
+    icon: "trendingUp",
+    priority: "P2",
+    live: true,
+    name: { en: "SIP Calculator", hi: "SIP कैलकुलेटर" },
+    short: { en: "SIP", hi: "SIP" },
+    description: {
+      en: "What a monthly SIP or a lump sum could grow to, with a yearly step-up and a year-by-year table.",
+      hi: "हर महीने की SIP या एकमुश्त निवेश कितना बढ़ सकता है, सालाना स्टेप-अप और साल-दर-साल टेबल के साथ।",
+    },
+    keywords: "sip calculator mutual fund monthly investment step up lumpsum returns compounding",
+  },
+  {
+    id: "fd",
+    path: "/fd-calculator",
+    category: "everyday",
+    icon: "banknote",
+    priority: "P2",
+    live: true,
+    name: { en: "FD Calculator", hi: "FD कैलकुलेटर" },
+    short: { en: "FD", hi: "FD" },
+    description: {
+      en: "Fixed deposit maturity amount and interest, compounded quarterly like most banks, or monthly to yearly.",
+      hi: "फ़िक्स्ड डिपॉज़िट की मैच्योरिटी रकम और ब्याज, ज़्यादातर बैंकों की तरह तिमाही चक्रवृद्धि, या मासिक से सालाना।",
+    },
+    keywords: "fd calculator fixed deposit maturity interest bank sbi quarterly compounding",
+  },
+  {
+    id: "rd",
+    path: "/rd-calculator",
+    category: "everyday",
+    icon: "wallet",
+    priority: "P2",
+    live: true,
+    name: { en: "RD Calculator", hi: "RD कैलकुलेटर" },
+    short: { en: "RD", hi: "RD" },
+    description: {
+      en: "Recurring deposit maturity value for a monthly deposit, the way Indian banks and the post office compound it.",
+      hi: "हर महीने जमा करने पर रेकरिंग डिपॉज़िट की मैच्योरिटी रकम, भारतीय बैंकों और डाकघर के तरीके से।",
+    },
+    keywords: "rd calculator recurring deposit monthly post office bank maturity",
+  },
+  {
+    id: "ppf",
+    path: "/ppf-calculator",
+    category: "everyday",
+    icon: "shieldCheck",
+    priority: "P2",
+    live: true,
+    name: { en: "PPF Calculator", hi: "PPF कैलकुलेटर" },
+    short: { en: "PPF", hi: "PPF" },
+    description: {
+      en: "Public Provident Fund balance after 15 years or more at 7.1%, with the yearly interest.",
+      hi: "7.1% पर 15 या ज़्यादा साल बाद पब्लिक प्रोविडेंट फ़ंड का बैलेंस, हर साल के ब्याज के साथ।",
+    },
+    keywords: "ppf calculator public provident fund 7.1 15 years maturity tax free 80c",
+  },
+  {
+    id: "interest",
+    path: "/interest-calculator",
+    category: "everyday",
+    icon: "percent",
+    priority: "P2",
+    live: true,
+    name: { en: "Interest (Byaj) Calculator", hi: "ब्याज कैलकुलेटर" },
+    short: { en: "Byaj", hi: "ब्याज" },
+    description: {
+      en: "Simple or compound interest between two dates, at a yearly rate or ₹ per ₹100 per month.",
+      hi: "दो तारीखों के बीच साधारण या चक्रवृद्धि ब्याज, सालाना दर या ₹100 पर महीने के ₹ के हिसाब से।",
+    },
+    keywords:
+      "byaj calculator interest simple compound rupee per hundred monthly sood udhaar loan date to date",
+  },
+  {
+    id: "percentage",
+    path: "/percentage-calculator",
+    category: "everyday",
+    icon: "hash",
+    priority: "P2",
+    live: true,
+    name: { en: "Percentage Calculator", hi: "प्रतिशत कैलकुलेटर" },
+    short: { en: "Percent", hi: "प्रतिशत" },
+    description: {
+      en: "X% of a number, what percent one number is of another, percentage change, and adding or taking off a percent.",
+      hi: "किसी संख्या का X%, एक संख्या दूसरी का कितना प्रतिशत, प्रतिशत बदलाव, और प्रतिशत जोड़ना या घटाना।",
+    },
+    keywords: "percentage calculator percent of increase decrease change marks pratishat",
+  },
+  {
+    id: "age",
+    path: "/age-calculator",
+    category: "everyday",
+    icon: "user",
+    priority: "P2",
+    live: true,
+    name: { en: "Age Calculator", hi: "उम्र कैलकुलेटर" },
+    short: { en: "Age", hi: "उम्र" },
+    description: {
+      en: "Exact age in years, months and days on any date, the day you were born, and days to your next birthday.",
+      hi: "किसी भी तारीख पर सही उम्र साल, महीने और दिन में, जन्म का दिन, और अगले जन्मदिन तक कितने दिन।",
+    },
+    keywords: "age calculator date of birth dob years months days birthday umar janam tithi",
+  },
+  {
+    id: "date-calculator",
+    path: "/date-calculator",
+    category: "everyday",
+    icon: "clock",
+    priority: "P2",
+    live: true,
+    name: { en: "Date Calculator", hi: "तारीख कैलकुलेटर" },
+    short: { en: "Dates", hi: "तारीख" },
+    description: {
+      en: "Days between two dates (with or without Sundays), or a date plus or minus days, months and years.",
+      hi: "दो तारीखों के बीच कितने दिन (रविवार के साथ या बिना), या किसी तारीख में दिन, महीने और साल जोड़ें या घटाएँ।",
+    },
+    keywords:
+      "date calculator days between dates add days working days without sunday due date kitne din",
   },
 ];
 

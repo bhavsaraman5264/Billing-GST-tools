@@ -1,6 +1,6 @@
 ---
 /**
- * Home tab of the phone app: the bills and tools this person uses most (they learn from what is
+ * Home tab of the phone app (a panel of AppMain): the bills and tools this person uses most (they learn from what is
  * opened and printed on this phone, src/lib/usage.ts), and the bills left unfinished.
  */
 import Icon from "../static/Icon.astro";
@@ -10,7 +10,6 @@ import { ICONS } from "../icons";
 import { DOC_TOOL_IDS, toolById, toolsIn, type CategoryId, type Tool } from "../../data/tools";
 import { DOC_TYPES } from "../../lib/documents/types";
 import { createT, localePath, type Locale } from "../../i18n/t";
-import AppLayout from "./AppLayout.astro";
 import { TAB_CATEGORIES, tabPath } from "./tabs";
 
 interface Props {
@@ -40,71 +39,60 @@ const drafts = DOC_TYPES.map((type) => {
 });
 ---
 
-<AppLayout locale={locale} path="/" title={t("site.name")} heading={t("site.name")} tab="home">
-  <button
-    slot="actions"
-    type="button"
-    data-open-search
-    class="btn-ghost text-ink size-11 shrink-0 px-0"
-    aria-label={t("nav.searchShort")}
-  >
-    <Icon name="search" class="size-6" />
-  </button>
-
-  <div class="mx-auto flex max-w-3xl flex-col gap-7 px-4 pt-4 pb-6">
-    <section>
-      <div class="flex items-center justify-between px-1">
-        <h2 class="text-base font-semibold">{t("app.home.bills")}</h2>
-        <a
-          href={localePath(locale, tabPath("bills"))}
-          data-astro-history="replace"
-          class="text-accent-text flex min-h-11 items-center text-sm font-medium"
-        >
-          {t("app.home.allBills")}
-        </a>
-      </div>
-      <ToolShortcuts
-        client:load
-        items={bills}
-        defaults={["invoice", "quotation", "challan", "receipt", "proforma", "credit-note"]}
-        limit={6}
-        look="tile-solid"
-        hideUntilRanked
-      />
-    </section>
-
-    <AppDrafts
-      client:idle
-      docs={drafts}
-      ui={{
-        title: t("app.home.drafts"),
-        noNumber: t("app.home.noNumber"),
-        noName: t("app.home.noName"),
-      }}
+<div class="mx-auto flex max-w-3xl flex-col gap-7 px-4 pt-4 pb-6">
+  <section>
+    <div class="flex items-center justify-between px-1">
+      <h2 class="text-base font-semibold">{t("app.home.bills")}</h2>
+      <a
+        href={localePath(locale, tabPath("bills"))}
+        data-astro-history="replace"
+        data-tab="bills"
+        class="text-accent-text flex min-h-11 items-center text-sm font-medium"
+      >
+        {t("app.home.allBills")}
+      </a>
+    </div>
+    <ToolShortcuts
+      client:load
+      items={bills}
+      defaults={["invoice", "quotation", "challan", "receipt", "proforma", "credit-note"]}
+      limit={6}
+      look="tile-solid"
+      hideUntilRanked
     />
+  </section>
 
-    <section>
-      <h2 class="flex min-h-11 items-center px-1 text-base font-semibold">{t("app.home.tools")}</h2>
-      <ToolShortcuts
-        client:load
-        items={tools}
-        defaults={[
-          "gst-calculator",
-          "gstin-validator",
-          "amount-in-words",
-          "hsn-finder",
-          "upi-qr",
-          "emi",
-        ]}
-        limit={6}
-        look="tile-soft"
-        hideUntilRanked
-      />
-    </section>
+  <AppDrafts
+    client:idle
+    docs={drafts}
+    ui={{
+      title: t("app.home.drafts"),
+      noNumber: t("app.home.noNumber"),
+      noName: t("app.home.noName"),
+    }}
+  />
 
-    <p class="text-muted flex items-start gap-2 px-1 text-sm">
-      <Icon name="lock" class="mt-0.5 size-4 shrink-0" />
-      {t("app.home.local")}
-    </p>
-  </div>
-</AppLayout>
+  <section>
+    <h2 class="flex min-h-11 items-center px-1 text-base font-semibold">{t("app.home.tools")}</h2>
+    <ToolShortcuts
+      client:load
+      items={tools}
+      defaults={[
+        "gst-calculator",
+        "gstin-validator",
+        "amount-in-words",
+        "hsn-finder",
+        "upi-qr",
+        "emi",
+      ]}
+      limit={6}
+      look="tile-soft"
+      hideUntilRanked
+    />
+  </section>
+
+  <p class="text-muted flex items-start gap-2 px-1 text-sm">
+    <Icon name="lock" class="mt-0.5 size-4 shrink-0" />
+    {t("app.home.local")}
+  </p>
+</div>

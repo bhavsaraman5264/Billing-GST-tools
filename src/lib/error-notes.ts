@@ -13,26 +13,26 @@ export interface ErrorNote {
 }
 
 export const ERROR_NOTES: Record<ErrorCode, ErrorNote> = {
-  // ---- Feedback form (our server: D:\GSTIN-Project-server, /report → Resend → support Gmail) ----
+  // ---- Feedback form (our server: D:\app-server, settings apps\gst; /report → Resend → support Gmail) ----
   "FB-01": {
     cause:
       "SERVER.url in src/config/site.ts is empty in this build, so the form has nowhere to send.",
-    fix: "Deploy the server (its README), put its https://….workers.dev address in SERVER.url (no trailing slash), then build and deploy the site and the app again.",
+    fix: "Deploy the server (D:\\app-server README: app.cmd → gst → deploy), put its https://….workers.dev address in SERVER.url (no trailing slash), then build and deploy the site and the app again.",
   },
   "FB-02": {
     cause:
       "fetch() to the server threw: offline, DNS, an ad-blocker or firewall blocking workers.dev, or a reply without CORS headers.",
-    fix: "Usually the user's network. If many users report it, open the server URL + /report in a browser (405 means it is up) and check the CORS headers in src/index.js.",
+    fix: "Usually the user's network. If many users report it, open the server URL + /report in a browser (405 means it is up) and check the CORS headers in the server's src/index.js (D:\\app-server).",
   },
   "FB-03": {
     cause:
-      "The server answered 4xx other than 429: 400 = the report's format doesn't match src/report.js (kind, source, version, text length), 413 = too big, 404 = wrong SERVER.url path.",
-    fix: "Compare buildReport() in src/lib/feedback.ts with parseReport() in the server's src/report.js; run `node test.mjs` there.",
+      "The server answered 4xx other than 429: 400 = the report's format doesn't match the server's src/report.js (kind from reportKinds in apps/gst/wrangler.jsonc, version, text length), 413 = too big, 404 = wrong SERVER.url path.",
+    fix: "Compare buildReport() in src/lib/feedback.ts with the server's src/report.js and apps/gst/wrangler.jsonc (D:\\app-server); run `npm test` there.",
   },
   "FB-04": {
     cause:
-      "The server answered 429 (spam guard: more than 10 reports a minute from everyone together), 503 (Resend secrets not set, or the report came from the website while only the app is live: src/sources.js in the server) or 502 (Resend refused: wrong key or the free 100 a day used up).",
-    fix: "Check the secrets with `npx wrangler secret list` in the server folder, and Resend → Emails/Logs for the reason.",
+      'The server answered 429 (spam guard: more than 10 reports a minute from everyone together), 503 (Resend secrets not set, or the report came from the website while "web" is in pausedPlatforms in the server\'s apps/gst/wrangler.jsonc) or 502 (Resend refused: wrong key or the free 100 a day used up).',
+    fix: "Check the secrets with `node scripts/app.mjs gst wrangler secret list` in D:\\app-server, and Resend → Emails/Logs for the reason.",
   },
 
   // ---- PDF download / share / print ----

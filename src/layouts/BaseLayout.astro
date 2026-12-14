@@ -32,9 +32,15 @@ const navLinks = [
   ...CATEGORIES.map((c) => ({
     href: localePath(locale, c.path),
     label: c.name[locale],
+    short: c.short[locale],
     icon: c.icon,
   })),
-  { href: localePath(locale, "/tools"), label: t("nav.all"), icon: "layers" as const },
+  {
+    href: localePath(locale, "/tools"),
+    label: t("nav.all"),
+    short: t("nav.all"),
+    icon: "layers" as const,
+  },
 ];
 const isActive = (href: string) => localePath(locale, path) === href;
 
@@ -109,9 +115,10 @@ const popular = TOOLS.filter((x) => x.popular && x.live).slice(0, 6);
             <a
               href={link.href}
               aria-current={isActive(link.href) ? "page" : undefined}
-              class="text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-ink rounded-lg px-3 py-2 text-sm font-medium transition"
+              title={link.label}
+              class="text-muted hover:bg-surface-2 hover:text-ink aria-[current=page]:bg-accent-soft aria-[current=page]:text-accent-soft-ink rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition"
             >
-              {link.label}
+              {link.short}
             </a>
           ))}
         </nav>

@@ -408,3 +408,37 @@ describe("counting for the daily report only", () => {
     expect(Object.keys(storage.loadUsage())).toEqual(["gst-invoice"]);
   });
 });
+
+describe("shopping list", () => {
+  const list: storage.ShoppingList = {
+    items: [
+      { id: "a", name: "Onion", qty: 0.75, unit: "kg", rate: 4000, rateUnit: "kg", done: false },
+      { id: "b", name: "Eggs", qty: 2, unit: "dozen", rate: 600, rateUnit: "pc", done: true },
+    ],
+    budget: 300_000,
+  };
+
+  it("saves, loads, backs up and restores", () => {
+    expect(storage.loadShopping()).toBeNull();
+    expect(storage.saveShopping(list)).toBe(true);
+    expect(storage.loadShopping()).toEqual(list);
+    const data = storage.exportData();
+    expect(Object.keys(data)).toContain("shopping");
+    mem.data.clear();
+    expect(storage.importData(data)).toMatchObject({ restored: 1, skipped: 0 });
+    expect(storage.loadShopping()).toEqual(list);
+  });
+
+  it("reads broken data as nothing, and never restores it", () => {
+    mem.setItem(`${PREFIX}shopping`, JSON.stringify({ items: [{ id: "a", unit: "box" }] }));
+    expect(storage.loadShopping()).toBeNull();
+    mem.data.clear();
+    expect(storage.importData({ shopping: { items: "x" } })).toMatchObject({ skipped: 1 });
+    expect(storage.loadShopping()).toBeNull();
+  });
+
+  it("a failed save is reported", () => {
+    mem.failWhen = (k) => k.endsWith("shopping");
+    expect(storage.saveShopping(list)).toBe(false);
+  });
+});

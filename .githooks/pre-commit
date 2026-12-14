@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs before every commit: stops one that holds an API key, password or signing key
+# (scripts/check-secrets.ts). npm install points git here (package.json "prepare").
+exec node scripts/check-secrets.ts --staged

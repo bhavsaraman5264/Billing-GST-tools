@@ -10,14 +10,15 @@
  *   /more        /hi/more       → phone app only: settings, your data, feedback, about
  *
  * The phone app build (PUBLIC_APP) renders app screens (components/app) instead of the website
- * pages; tool pages switch inside ToolLayout.
+ * pages: the pages of its five tabs all render the main screen (AppMain); tool pages switch
+ * inside ToolLayout.
  */
 import HomePage from "../components/pages/HomePage.astro";
 import ToolListPage from "../components/pages/ToolListPage.astro";
 import FeedbackPage from "../components/pages/FeedbackPage.astro";
 import MyDataPage from "../components/pages/MyDataPage.astro";
 import { TOOL_PAGES } from "../components/pages/tools/registry";
-import { CATEGORIES, TOOLS, type CategoryId } from "../data/tools";
+import { categoryById, CATEGORIES, TOOLS, type CategoryId } from "../data/tools";
 import { LOCALES, type Locale } from "../i18n/t";
 
 type RouteProps =
@@ -68,23 +69,35 @@ export function getStaticPaths() {
 const props = Astro.props as RouteProps;
 // Phone app screens, only in the app build (the website build drops this import).
 const app = import.meta.env.PUBLIC_APP === "1" ? await import("../components/app/screens") : null;
+// Pages of the app's tabs: all render the main screen, opened on that tab.
+const pagePath = { home: "/", all: "/tools", more: "/more" } as Partial<Record<string, string>>;
+const mainTab = app?.tabAt(
+  props.page === "category" ? categoryById(props.categoryId).path : (pagePath[props.page] ?? ""),
+);
 const toolPage = props.page === "tool" ? TOOL_PAGES[props.toolId]! : undefined;
 const ToolComponent = toolPage?.component;
 ---
 
-{props.page === "home" &&
-  (app ? <app.AppHome locale={props.locale} /> : <HomePage locale={props.locale} />)}
-{props.page === "all" &&
-  (app ? <app.AppToolList locale={props.locale} /> : <ToolListPage locale={props.locale} />)}
-{props.page === "more" && app && <app.AppMore locale={props.locale} />}
-{props.page === "feedback" &&
-  (app ? <app.AppFeedbackScreen locale={props.locale} /> : <FeedbackPage locale={props.locale} />)}
-{props.page === "data" &&
-  (app ? <app.AppDataScreen locale={props.locale} /> : <MyDataPage locale={props.locale} />)}
-{props.page === "category" &&
-  (app ? (
-    <app.AppToolList locale={props.locale} categoryId={props.categoryId} />
-  ) : (
-    <ToolListPage locale={props.locale} categoryId={props.categoryId} />
-  ))}
-{ToolComponent && <ToolComponent locale={props.locale} {...toolPage!.props} />}
+{app && mainTab ? (
+  <app.AppMain locale={props.locale} tab={mainTab} />
+) : (
+  <>
+    {props.page === "home" && <HomePage locale={props.locale} />}
+    {props.page === "all" && <ToolListPage locale={props.locale} />}
+    {props.page === "feedback" &&
+      (app ? (
+        <app.AppFeedbackScreen locale={props.locale} />
+      ) : (
+        <FeedbackPage locale={props.locale} />
+      ))}
+    {props.page === "data" &&
+      (app ? <app.AppDataScreen locale={props.locale} /> : <MyDataPage locale={props.locale} />)}
+    {props.page === "category" &&
+      (app ? (
+        <app.AppToolList locale={props.locale} categoryId={props.categoryId} />
+      ) : (
+        <ToolListPage locale={props.locale} categoryId={props.categoryId} />
+      ))}
+    {ToolComponent && <ToolComponent locale={props.locale} {...toolPage!.props} />}
+  </>
+)}

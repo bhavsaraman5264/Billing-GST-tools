@@ -23,7 +23,15 @@ describe("saved item names", () => {
       fy: "2026-27",
     });
     expect(entryKind("image:k3j9x2m1p0")).toEqual({ kind: "image", id: "k3j9x2m1p0" });
-    for (const k of ["profile", "hr-letter", "salary", "rent", "prefs", "usage"] as const)
+    for (const k of [
+      "profile",
+      "hr-letter",
+      "salary",
+      "rent",
+      "shopping",
+      "prefs",
+      "usage",
+    ] as const)
       expect(entryKind(k)).toEqual({ kind: k });
   });
 
@@ -51,6 +59,7 @@ describe("saved item names", () => {
         "counter:invoice:2026-27",
         "image:a1",
         "image:b2",
+        "shopping",
         "meta:since",
       ]),
     ).toEqual({
@@ -59,6 +68,7 @@ describe("saved item names", () => {
       hrLetter: false,
       salary: false,
       rent: false,
+      shopping: true,
       counters: 1,
       images: 2,
     });

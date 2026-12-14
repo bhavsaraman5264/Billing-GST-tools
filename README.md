@@ -2,7 +2,7 @@
 
 Free, no-login GST billing tools for Indian businesses, in English and Hindi. Everything runs in the
 browser and nothing the user types leaves it. A small server of our own
-([`D:\GSTIN-Project-server`](../GSTIN-Project-server/README.md)) only takes the feedback form and an
+([`D:\app-server`](../app-server/README.md), settings in `apps/gst`) only takes the feedback form and an
 anonymous once-a-day count of which tools were used (users can turn it off on Your data).
 
 - **Bills & invoices (17):** GST invoice, bill of supply, delivery challan, credit/debit note,

@@ -77,6 +77,7 @@ export interface SavedSummary {
   hrLetter: boolean;
   salary: boolean;
   rent: boolean;
+  shopping: boolean;
   counters: number;
   images: number;
 }
@@ -89,6 +90,7 @@ export function summarize(names: Iterable<string>): SavedSummary {
     hrLetter: false,
     salary: false,
     rent: false,
+    shopping: false,
     counters: 0,
     images: 0,
   };
@@ -101,6 +103,7 @@ export function summarize(names: Iterable<string>): SavedSummary {
     else if (k === "hr-letter") s.hrLetter = true;
     else if (k === "salary") s.salary = true;
     else if (k === "rent") s.rent = true;
+    else if (k === "shopping") s.shopping = true;
   }
   return s;
 }

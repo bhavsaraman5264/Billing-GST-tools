@@ -1,7 +1,7 @@
 /** Site-wide settings that are not translations. */
 
 /**
- * Our own server (Cloudflare Worker, D:\GSTIN-Project-server): its https://….workers.dev address,
+ * Our own server (Cloudflare Worker, D:\app-server, settings apps\gst): its https://….workers.dev address,
  * no trailing slash. Not a secret: it holds no key. Fill it in after the first deploy.
  */
 const SERVER_URL = "https://billing-tools.docvue.workers.dev";

@@ -2,8 +2,8 @@
 
 The same site, packaged as an app with [Capacitor](https://capacitorjs.com). Every tool, the
 PDF engine, Hindi and saving on the device are the website's code. Only the frame is different:
-an app bar, bottom tabs (Home · Bills · Tools · More) and screens that slide in without a page
-load.
+an app bar, five tabs (Home · Bills · GST · Calculators · More) that swipe sideways under a
+floating tab bar, and screens that slide in without a page load.
 
 ## How it works
 
@@ -16,8 +16,12 @@ src/ (one codebase)
 - `npm run build:app` (`scripts/build-app.mjs`) builds with `PUBLIC_APP=1` into `dist-app/` and
   runs `cap sync`, which copies it into `mobile/android/app/src/main/assets/public`.
 - In that build the router renders the app screens in `src/components/app` (`AppHome`,
-  `AppToolList`, `AppMore`, `AppDataScreen`, `AppFeedbackScreen`), and `ToolLayout` renders each
+  `AppMain`, `AppToolList`, `AppDataScreen`, `AppFeedbackScreen`), and `ToolLayout` renders each
   tool as `AppToolScreen`. The page copy (how to use, FAQ) is in the "?" help sheet.
+- The five tabs are one screen (`AppMain`): every tab's page renders it, opened on that tab.
+  Swiping is `islands/app/pager.ts`, its numbers and rules `src/lib/pager.ts` (tested). Back on a
+  tab goes to Home; back on Home sends the app to the background. Add `data-swipe-off` to anything
+  inside a tab that needs sideways drags for itself.
 - `AppLayout` uses Astro's ClientRouter, so screens change without a page load.
   `src/components/islands/app/shell.ts` runs once per start: Android back button, theme and
   status bar, help sheet, language choice.

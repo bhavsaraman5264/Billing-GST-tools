@@ -7,7 +7,8 @@
  *   surcharge: 10% above ₹50 L, 15% above ₹1 Cr, 25% above ₹2 Cr (new regime cap), with marginal relief
  *   health & education cess: 4% of tax + surcharge
  *   income and tax rounded to the nearest ₹10
- * Update the constants when a Budget changes them.
+ * The old regime and old vs new comparison are in tax-regimes.ts (the CTC calculator needs only
+ * this file). When a Budget changes the rules, update both files (a test checks they agree).
  */
 import { BP_PER_UNIT, roundHalfUp, type Bp, type Paise } from "../money";
 
